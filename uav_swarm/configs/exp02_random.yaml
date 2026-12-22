@@ -1,0 +1,6 @@
+# 实验二：随机地图 + 协同搜索（A 版）
+# 只覆盖输出目录，其余继承 platform.yaml
+
+experiment:
+  name: exp02_random
+  output_dir: experiments/exp02_random

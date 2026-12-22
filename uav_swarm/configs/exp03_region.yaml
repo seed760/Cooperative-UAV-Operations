@@ -1,0 +1,5 @@
+# 实验三：A2 区域认领 + 条带扫掠
+
+experiment:
+  name: exp03_region
+  output_dir: experiments/exp03_region

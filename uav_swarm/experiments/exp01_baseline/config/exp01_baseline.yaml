@@ -1,0 +1,6 @@
+# 实验一：之字形基线覆盖
+# 只覆盖 experiment 段，其余参数继承 platform.yaml
+
+experiment:
+  name: "exp01_baseline"
+  output_dir: "experiments/exp01_baseline"

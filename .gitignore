@@ -1,0 +1,25 @@
+﻿# Python environments and caches
+venv/
+.venv/
+cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Generated simulation outputs
+uav_swarm/results/
+uav_swarm/experiments/**/results/
+uav_swarm/experiments/**/figures/
+uav_swarm/experiments/**/videos/
+*.log
+*.png
+*.mp4
+*.gif
+
+# Large presentation exports are kept locally, source documentation stays versioned
+*.pptx
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/

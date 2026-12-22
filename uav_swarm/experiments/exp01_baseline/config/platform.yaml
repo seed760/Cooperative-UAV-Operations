@@ -1,0 +1,59 @@
+# 课设1 的唯一参数源：轻量仿真和以后的 Webots 都读这一份。
+# 修改这里 -> 两边同时生效 -> 报告里引用同一张表。
+
+scenario:
+  name: "earthquake_1km"
+  area_m: 1000.0          # 搜索区域边长（米）
+  grid_m: 10.0            # 栅格分辨率 -> 100 x 100
+  n_uav: 6
+  n_targets: 10
+  random_seed: 42
+  # 道路：x0, y0, 宽, 高（米）
+  roads:
+    - [0.0, 480.0, 1000.0, 40.0]
+    - [480.0, 0.0, 40.0, 1000.0]
+  # 建筑/废墟：x0, y0, 宽, 高（米）
+  buildings:
+    - [150.0, 160.0, 90.0, 80.0]
+    - [700.0, 300.0, 120.0, 90.0]
+    - [300.0, 700.0, 100.0, 70.0]
+    - [780.0, 760.0, 90.0, 90.0]
+
+platform:
+  cruise_speed: 10.0      # m/s
+  max_accel: 3.0          # m/s^2
+  max_climb: 4.0          # m/s
+  altitude_m: 80.0
+  endurance_min: 25.0
+  battery_wh: 90.0
+  turn_rate: 1.2          # rad/s
+  power_hover_w: 110.0    # 悬停功率
+  power_cruise_w: 106.0   # 巡航附加功率（10 m/s 时合计 216 W -> 25 min 用完 90 Wh）
+
+sensor:
+  fov_deg: 70.0
+  gsd_cm: 3.0
+  p_detect_center: 0.70   # 正下方单次检测率（小目标、单帧，不含跟踪）
+  p_detect_edge: 0.40     # 视场边缘单次检测率
+  false_alarm: 0.02
+
+planner:
+  lane_spacing_m: 100.0   # 航线间距（视场宽 112 m，留少量重叠）
+  strip_margin_m: 25.0
+  replan_s: 30.0
+
+sim:
+  dt: 0.5                 # 仿真步长（秒）
+  record_every_s: 1.0
+  max_time_s: 1800.0
+
+comm:
+  range_m: 1000.0
+  packet_loss: 0.05
+  heartbeat_s: 1.0
+  timeout_count: 3
+
+experiment:
+  name: "baseline"
+  output_dir: "experiments/baseline"
+  repeats: 30

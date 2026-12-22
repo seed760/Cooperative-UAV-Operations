@@ -1,0 +1,56 @@
+# 课设1 的唯一参数源（A 版：随机地图 + 协同搜索）
+
+scenario:
+  map_size_min: 2600.0
+  map_size_max: 3400.0
+  grid_m: 20.0
+  n_uav: 12
+  n_real: 12
+  n_fake: 8
+  n_bases: 3
+  seed: 42
+
+terrain:
+  settlement_prior: 0.85
+  road_prior: 0.40
+  forest_prior: 0.06
+  water_prior: 0.02
+  road_width_m: 55.0
+
+platform:
+  cruise_speed: 10.0
+  max_accel: 3.0
+  max_climb: 4.0
+  altitude_m: 80.0
+  battery_wh: 120.0
+  turn_rate: 1.2
+  power_hover_w: 110.0
+  power_cruise_w: 106.0
+
+sensor:
+  fov_deg: 70.0
+  gsd_cm: 3.0
+  k_smoke_radius: 7.7
+  verify_min_s: 8.0
+  verify_max_s: 52.0
+  verify_sigma: 0.18
+  verify_smoke_factor: 300.0
+  broadcast_s: 15.0
+
+policy:
+  decision_s: 5.0
+  sample_size: 220
+  claim_penalty: 0.15
+
+sim:
+  dt: 2.0
+  max_time_s: 2100.0
+  record_every_s: 5.0
+  coverage_target: 0.90
+  crash_time_s: 480.0
+
+experiment:
+  name: exp02_random
+  output_dir: experiments/exp02_random
+  n_maps: 30
+  seed_start: 1000
