@@ -11,18 +11,25 @@ from .world import World
 
 
 class Simulation:
-    def __init__(self, cfg, seed, policy_name="region", shape_index=None):
+    def __init__(self, cfg, seed, policy_name="region", shape_index=None,
+                 recorder=None):
         self.cfg = cfg
         self.seed = int(seed)
         self.policy_name = policy_name
         self.rng = np.random.default_rng(seed)
+        self.recorder = recorder
+        self.smoke_revision = 0
 
         self.terrain = Terrain(cfg, self.rng, shape_index=shape_index).generate()
         self.world = World(self.terrain, cfg)
+        if policy_name == "dynamic_v2":
+            self.world.enable_visit_tracking()
         self.blocks = BlockGrid(self.world,
                                 step=float(cfg["policy"]["block_m"]),
                                 lane_step=int(cfg["policy"]["lane_step"]))
         self.policy = make_policy(policy_name, cfg)
+        self.scheduler = (self.policy
+                          if policy_name in ("dynamic", "dynamic_v2") else None)
 
         self.t = 0.0
         self.dt = float(cfg["sim"]["dt"])
@@ -33,6 +40,8 @@ class Simulation:
         self.stop_eps = float(cfg["policy"]["stop_eps"])
         self.mission_complete = False
         self.crash_done = False
+        self.events = ([] if (policy_name in ("dynamic", "dynamic_v2")
+                              or recorder is not None) else None)
 
         n = int(cfg["scenario"]["n_uav"])
         self.uavs = []
@@ -52,6 +61,8 @@ class Simulation:
             for u in self.uavs:
                 ids = self.policy.claim_band(u, self)
                 u.set_region(ids, self.blocks)
+        elif policy_name in ("dynamic", "dynamic_v2"):
+            self.scheduler.setup(self)
         else:
             if policy_name == "region":
                 self.blocks.initial_partition(self.uavs, prior_aware=True)
@@ -64,6 +75,23 @@ class Simulation:
 
         self.history = []
         self._record()
+        if self.recorder is not None:
+            self.recorder.start(self)
+
+    # ------------------------------------------------------------------ 事件
+
+    def emit(self, etype, **fields):
+        ev = {"t_s": round(float(self.t), 3), "type": etype}
+        for key in ("uav_id", "task_id", "from_uav_id", "to_uav_id"):
+            if fields.get(key) is not None:
+                ev[key] = fields[key]
+        msg = fields.get("message", "")
+        ev["message"] = "" if msg is None else str(msg)
+        if self.events is not None:
+            self.events.append(ev)
+        if self.recorder is not None:
+            self.recorder.on_event(ev)
+        return ev
 
     # ------------------------------------------------------------------ 统计
 
@@ -76,6 +104,8 @@ class Simulation:
     # ------------------------------------------------------------------ 区域
 
     def assign_region(self, uav):
+        if self.policy_name in ("dynamic", "dynamic_v2"):
+            return self.scheduler.assign_region(uav, self)
         if uav.waypoints:
             return True
         # 上一片区域如果还有没扫完的块（比如隔行没飞到），放回池子
@@ -128,7 +158,12 @@ class Simulation:
         uav.set_region(take, self.blocks)
         return True
 
-    def release_region(self, uav, force=False):
+    def release_region(self, uav, force=False, reason=None):
+        if self.policy_name in ("dynamic", "dynamic_v2"):
+            self.scheduler.release_uav(
+                uav, self, reason=reason or ("verify_pause" if not force else "release"))
+            uav.clear_region()
+            return
         if force or getattr(self.policy, "release_on_verify", True):
             self.blocks.release(uav.uid)
         uav.clear_region()
@@ -141,7 +176,57 @@ class Simulation:
         rows, cols = np.divmod(flat, self.world.n)
         ids = self.blocks.cell_to_block[rows, cols]
         ids = np.unique(ids[ids >= 0])
-        self.blocks.done[ids] = True
+        if self.policy_name in ("dynamic", "dynamic_v2"):
+            new_ids = ids[~self.blocks.done[ids]]
+            self.blocks.done[ids] = True
+            if len(new_ids):
+                self.scheduler.on_blocks_done(new_ids, self)
+            self.scheduler.on_cells_covered(flat, self)
+        else:
+            self.blocks.done[ids] = True
+        if self.recorder is not None:
+            self.recorder.on_covered(flat)
+
+    # ------------------------------------------------------------------ 动态挂钩
+
+    def on_block_done(self, b):
+        if self.policy_name in ("dynamic", "dynamic_v2"):
+            self.scheduler.on_blocks_done([int(b)], self)
+
+    def on_candidate_found(self, uav, cand):
+        if self.policy_name in ("dynamic", "dynamic_v2"):
+            return self.scheduler.on_candidate_found(uav, cand, self)
+        self.release_region(uav, force=False)
+        return True
+
+    def on_verify_started(self, uav, cand):
+        if self.policy_name in ("dynamic", "dynamic_v2"):
+            self.scheduler.on_verify_started(uav, cand, self)
+
+    def on_verify_resolved(self, uav, cand, real):
+        if self.policy_name in ("dynamic", "dynamic_v2"):
+            self.scheduler.on_verify_resolved(uav, cand, real, self)
+
+    def on_broadcast_done(self, uav):
+        if self.policy_name in ("dynamic", "dynamic_v2"):
+            self.scheduler.on_broadcast_done(uav, self)
+
+    def on_return_start(self, uav, reason):
+        if self.policy_name in ("dynamic", "dynamic_v2"):
+            self.scheduler.on_return_start(uav, reason, self)
+
+    def on_landed(self, uav, reason):
+        if self.policy_name in ("dynamic", "dynamic_v2"):
+            self.scheduler.on_landed(uav, reason, self)
+
+    def on_mission_complete(self):
+        if self.policy_name in ("dynamic", "dynamic_v2"):
+            self.scheduler.on_mission_complete(self)
+
+    def should_return_safety(self, uav):
+        if self.policy_name in ("dynamic", "dynamic_v2"):
+            return self.scheduler.needs_safety_return(uav)
+        return False
 
     # ------------------------------------------------------------------ 事件
 
@@ -150,18 +235,31 @@ class Simulation:
         if not alive:
             return
         u = alive[int(self.rng.integers(0, len(alive)))]
-        self.blocks.release(u.uid)
-        u.clear_region()
-        u.state = "CRASHED"
-        u.crash_time = self.t
+        if self.policy_name in ("dynamic", "dynamic_v2"):
+            u.clear_region()
+            u.state = "CRASHED"
+            u.crash_time = self.t
+            self.scheduler.on_failure(u, self)
+        else:
+            self.blocks.release(u.uid)
+            u.clear_region()
+            u.state = "CRASHED"
+            u.crash_time = self.t
 
     def _check_stop(self):
         """预计剩余人数 < 阈值就收工。N_hat 越大，越接近满覆盖。"""
         if self.mission_complete:
             return
+        if self.policy_name in ("dynamic", "dynamic_v2"):
+            if self.scheduler.is_completion_reached(self):
+                self.scheduler.completion_time = float(self.t)
+                self.mission_complete = True
+                self.on_mission_complete()
+            return
         e_rem = self.n_hat * (1.0 - self.world.cw)
         if e_rem < self.stop_eps:
             self.mission_complete = True
+            self.on_mission_complete()
 
     # ------------------------------------------------------------------ 记录
 
@@ -188,11 +286,16 @@ class Simulation:
             u.update(self.dt, self.world, self)
         self.t += self.dt
 
+        if self.policy_name in ("dynamic", "dynamic_v2"):
+            self.scheduler.on_step(self)
+
         if not self.crash_done and self.t >= self.crash_time:
             self._maybe_crash()
             self.crash_done = True
 
         self._check_stop()
+        if self.recorder is not None:
+            self.recorder.maybe_snapshot(self)
 
     def run(self):
         nxt = self.record_every
@@ -204,4 +307,6 @@ class Simulation:
             if all(not u.alive for u in self.uavs):
                 break
         self._record()
+        if self.recorder is not None:
+            self.recorder.on_run_end(self)
         return self

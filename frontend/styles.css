@@ -1,0 +1,151 @@
+:root {
+  --ink: #17293e;
+  --muted: #58697b;
+  --edge: #dce3e9;
+  --a: #1164b8;
+  --b: #b85111;
+  --neutral: #748394;
+  color: var(--ink);
+  background: #f5f7fa;
+  font: 15px/1.6 "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body, h1, h2, p { margin: 0; }
+.wrap { width: min(1120px, 92%); margin: auto; }
+header { background: white; border-bottom: 1px solid var(--edge); }
+.top, .heading, .controls, a, #tabs, #legend { display: flex; align-items: center; gap: 10px; }
+.top { min-height: 62px; font-size: 16px; }
+.top > svg, .region { color: var(--a); }
+.nearest { color: var(--b); }
+.top span { padding-left: 15px; margin-left: 5px; border-left: 1px solid var(--edge); }
+.top span, a, footer, #caption, small, #missing { color: var(--muted); font-size: 13px; }
+a { margin-left: auto; gap: 5px; text-decoration: none; }
+a:hover { text-decoration: underline; color: var(--a); }
+main { padding: 30px 0; }
+.heading { justify-content: space-between; flex-wrap: wrap; }
+h1 { font-size: 29px; letter-spacing: .02em; }
+h2 { font-size: 19px; }
+#summary { margin: 7px 0 20px; }
+button, select {
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  cursor: pointer;
+  background: white;
+  border: 1px solid #cbd6e0;
+  border-radius: 6px;
+  height: 36px;
+  padding: 0 10px;
+}
+button:hover:not(:disabled), select:hover { border-color: var(--a); color: var(--a); }
+:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+button:disabled { opacity: .4; cursor: default; }
+.controls { gap: 6px; }
+#prev, #next { font: 23px/1 Arial, sans-serif; width: 36px; }
+#back { color: var(--a); background: transparent; border: none; }
+.panel { background: white; border: 1px solid var(--edge); border-radius: 10px; }
+.panel:first-child { overflow: hidden; }
+table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+th, td { text-align: right; padding: 10px 3%; }
+th:first-child { text-align: left; width: 23%; }
+thead th { font-size: 14px; padding-block: 14px; }
+small { display: block; font-weight: 400; font-size: 12px; }
+tbody tr { border-top: 1px solid #e7ecf0; }
+tbody td { font-size: 22px; font-weight: 600; }
+tbody tr:last-child { background: #f8fafc; font-size: 13px; }
+tbody tr:last-child td { font-size: inherit; }
+.key::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  background: currentColor;
+  border-radius: 2px;
+}
+#missing { padding: 10px 3%; }
+.chart { margin-top: 20px; padding: 22px 3% 16px; }
+#tabs { padding: 3px; background: #f0f3f7; border-radius: 7px; gap: 1px; }
+#tabs button { height: 30px; border: none; background: transparent; font-size: 13px; }
+#tabs [aria-pressed="true"] { color: var(--a); background: white; box-shadow: 0 1px 3px #102b4a25; font-weight: 600; }
+#legend { font-size: 14px; gap: 20px; flex-wrap: wrap; margin: 8px 0 22px; }
+#legend .ties { color: var(--muted); }
+#plot { position: relative; height: clamp(205px, 29vh, 330px); margin: 0 0 38px 44px; }
+.rule { position: absolute; width: 100%; border-top: 1px dashed var(--edge); }
+.zero { border-top: 1px solid #98a9b9; }
+.rule span, .xlabel {
+  position: absolute;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.2;
+}
+.rule span { right: calc(100% + 12px); transform: translateY(-50%); }
+.xlabel { top: calc(100% + 10px); transform: translateX(-50%); left: 50%; }
+.bars { position: absolute; inset: 0; display: flex; }
+.bar { height: 100%; flex: 1; position: relative; padding: 0; background: none; border: none; border-radius: 0; }
+.bar:nth-child(even) .xlabel { display: none; }
+.bar:is(:hover, :focus-visible) { background: #597da211; z-index: 1; }
+.mark { position: absolute; left: 17%; width: 66%; background: currentColor; border-radius: 2px; }
+.ties.mark { color: var(--neutral); transform: translateY(-50%); }
+.tip {
+  position: absolute;
+  left: 50%;
+  top: 2%;
+  transform: translateX(-50%);
+  padding: 9px 13px;
+  color: white;
+  background: #14283ef5;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+  display: none;
+}
+.bar:is(:hover, :focus-visible) .tip { display: block; }
+.bar:nth-child(-n+8) .tip { left: 0; transform: none; }
+.bar:nth-last-child(-n+8) .tip { left: auto; right: 0; transform: none; }
+#plot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#plot path { stroke: currentColor; stroke-width: 2.5; fill: none; vector-effect: non-scaling-stroke; }
+#plot .nearest { stroke-dasharray: 7 4; }
+footer { margin-top: 16px; }
+@media (max-width: 860px) {
+  .bar:not(:nth-child(4n+1)) .xlabel { display: none; }
+  th, td { padding-inline: 1.5%; }
+  small { font-size: 11px; }
+  #plot { margin-left: 32px; margin-right: 10px; }
+  .bar:nth-child(-n+12) .tip { left: 0; transform: none; }
+  .bar:nth-last-child(-n+12) .tip { left: auto; right: 0; transform: none; }
+}
+@media (max-width: 650px) {
+  main { padding-top: 18px; }
+  .top { font-size: 14px; gap: 6px; }
+  .top span { margin: 0; padding-left: 7px; font-size: 11px; }
+  .top > svg { width: 24px; }
+  a { font-size: 12px; }
+  h1 { font-size: 24px; }
+  .heading { align-items: flex-start; flex-direction: column; }
+  #summary { font-size: 14px; margin-block: 14px; }
+  .controls { gap: 4px; }
+  #back { padding: 0 4px; }
+  th, td { padding-inline: 1%; }
+  th:first-child { width: 24%; padding-left: 2%; }
+  th:last-child, td:last-child { padding-right: 2%; }
+  th, thead th, tbody tr:last-child { font-size: 12px; }
+  thead th { vertical-align: top; }
+  small { line-height: 1.4; margin-top: 4px; }
+  .key::before { width: 7px; height: 7px; margin-right: 4px; }
+  tbody td { font-size: 17px; }
+  .chart { padding-top: 15px; }
+  #tabs { width: 100%; justify-content: space-around; }
+  #tabs button { flex: auto; padding: 0 3px; }
+  #legend { font-size: 12px; gap: 4px 10px; }
+  #plot { margin-right: 13px; }
+  .rule span, .xlabel { font-size: 11px; }
+  #caption, footer { font-size: 12px; }
+}
+@media (max-width: 430px) {
+  .bar:not(:nth-child(8n+1)) .xlabel { display: none; }
+}

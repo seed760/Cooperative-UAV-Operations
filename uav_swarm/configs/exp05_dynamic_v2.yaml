@@ -1,0 +1,50 @@
+# 实验五（新方向）：动态协同调度 V2（全队联合匹配）默认参数。
+# 仅新增配置，不修改 platform.yaml 与 exp01-04 既有配置。
+experiment:
+  name: exp05_dynamic_v2_demo
+  output_dir: experiments/demo_dynamic_v2
+
+dynamic_v2:
+  verify_pause: true
+  # 与 V1 一致：只有原始有效格覆盖达到该目标才发 coverage_complete。
+  completion:
+    raw_coverage_target: 1.0
+  max_task_blocks: 120
+  task_size_factor: 1.4
+  max_cleanup_cells: 60
+  cleanup_task_size_factor: 1.2
+  cleanup_travel_tau_s: 120.0
+  # 默认关闭周期抢占；周期重规划（若开启）只补空闲机，不抢占已有任务。
+  replan_period_s: 0.0
+  weights:
+    high_suspicion_bonus: 0.8
+    smoke_weight: 1.0
+    travel_weight: 0.5
+    service_weight: 0.3
+    battery_weight: 0.5
+    dispatch_penalty: 0.15
+  matching:
+    # 候选区数量 = ceil(可用机数 * factor)，上限 32。
+    candidate_region_factor: 1.0
+    # 第三层（转场/重复风险/改派）副代价权重，只在工作与瓶颈都相同时起作用。
+    transfer_weight: 0.1
+    duplicate_weight: 0.2
+    switch_penalty: 1.0
+    reclaim_penalty: 100.0
+    capacity_retry_s: 60.0
+  stability:
+    min_reassign_interval_s: 60.0
+    switch_margin: 0.15
+    max_task_switches: 3
+    queue_penalty: 0.25
+  return:
+    reserve_battery_frac: 0.10
+    return_safety_factor: 1.20
+    service_safety_factor: 1.15
+  dispatch:
+    # 初始少派机 K；max_dispatched_uavs 是整局硬上限（K 前沿脚本会同时设置）。
+    initial_active_uavs: null
+    max_dispatched_uavs: null
+  visits:
+    enabled: true
+  smoke_changes: []

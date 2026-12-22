@@ -27,6 +27,10 @@ class World:
         self.candidates = terrain.candidates
 
         self.covered = np.zeros((self.n, self.n), dtype=bool)
+        # 仅 dynamic_v2 显式开启：每个有效格在仿真采样步被有效视场命中的次数。
+        # 旧五种策略和 dynamic V1 保持 None，输出与行为不变。
+        self.visit_counts = None
+        self.visit_step_samples = 0
         self.cand_by_cell = {c.cell: c for c in self.candidates}
         self.revealed = []
         self.confirmed = []
@@ -67,6 +71,12 @@ class World:
 
     # ------------------------------------------------------------------ 覆盖
 
+    def enable_visit_tracking(self):
+        """开启逐有效格访问次数统计（只在 dynamic_v2 路径调用）。"""
+        if self.visit_counts is None:
+            self.visit_counts = np.zeros((self.n, self.n), dtype=np.int64)
+            self.visit_step_samples = 0
+
     def mark_covered(self, uav):
         """标记视场覆盖。返回 (新揭示候选点, 新覆盖格子扁平索引)。"""
         r = self.r_eff(uav.x, uav.y)
@@ -86,6 +96,11 @@ class World:
 
         new = hit & ~self.covered[i0:i1, j0:j1]
         self.covered[i0:i1, j0:j1] |= hit
+        if self.visit_counts is not None:
+            # hit 只包含有效掩码内、处于当前有效半径 r_eff 的格；
+            # 每个仿真步记录一次视场命中，不依赖稀疏 replay 快照。
+            self.visit_counts[i0:i1, j0:j1] += hit.astype(np.int64)
+            self.visit_step_samples += 1
         if not new.any():
             return [], np.empty(0, dtype=int)
 

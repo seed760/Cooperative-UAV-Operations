@@ -25,6 +25,8 @@ POLICY_LABEL = {
     "random": "随机认领",
     "raster": "条带扫掠",
     "scanonly": "只扫不核",
+    "dynamic": "动态协同 V1",
+    "dynamic_v2": "动态协同 V2",
 }
 SMOKE_LEVELS = [0.02, 0.05, 0.10, 0.16, 0.25]
 SMOKE_COLORS = ["#cfcfcf", "#b0b0b0", "#8a8a8a", "#5f5f5f"]

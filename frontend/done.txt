@@ -1,0 +1,1 @@
+﻿已完成中文策略对比前端，新增 frontend/index.html、styles.css、app.js、metrics.js；页面读取真实 runs.json，默认 32 组配对并支持种子单局、AUC_c/首确认时间/最终确认人数、缺失值显示为破折号。Edge headless 桌面与移动视口 QA、Node 语法检查和配对统计断言均通过，实际均值为 A2 9.06/89s/11.28、最近优先 8.94/79s/11.50。

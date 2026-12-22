@@ -61,6 +61,19 @@ class UAV:
         self.waypoints = blocks.boustrophedon(ids)
         self.regions_claimed += 1
 
+    def set_cell_waypoints(self, cells, world):
+        """动态清理任务：以未覆盖格中心作为航点（元组 (x,y,flat)）。"""
+        n = int(world.n)
+        res = float(world.grid)
+        wps = []
+        for flat in cells:
+            f = int(flat)
+            row, col = divmod(f, n)
+            wps.append(((col + 0.5) * res, (row + 0.5) * res, f))
+        self.region = []
+        self.waypoints = wps
+        self.regions_claimed += 1
+
     def clear_region(self):
         self.region = []
         self.waypoints = []
@@ -98,6 +111,9 @@ class UAV:
     def update(self, dt, world, sim):
         if not self.alive:
             return
+        if self.state == "STANDBY":
+            self.v = 0.0
+            return
 
         if self.state == "VERIFY":
             self.v = max(0.0, self.v - self.amax * dt)
@@ -109,12 +125,14 @@ class UAV:
             self.broadcast_timer -= dt
             if self.broadcast_timer <= 0:
                 self.state = "SEARCH"
+                sim.on_broadcast_done(self)
         elif self.state == "RTL":
             bx, by = world.nearest_base(self.x, self.y)
             self._fly(dt, bx, by)
             if math.hypot(bx - self.x, by - self.y) < 20:
                 self.state = "LANDED"
                 self.land_time = sim.t
+                sim.on_landed(self, "rtl")
         elif self.state == "SEARCH":
             self._step_search(dt, world, sim)
 
@@ -123,8 +141,11 @@ class UAV:
             self.battery = 0.0
             self.state = "LANDED"
             self.land_time = sim.t
+            sim.on_landed(self, "battery_depleted")
         elif self.battery / self.battery0 < 0.15 and self.state == "SEARCH":
-            self._switch_rtl(sim)
+            self._switch_rtl(sim, reason="battery_low")
+        if self.state == "SEARCH" and sim.should_return_safety(self):
+            self._switch_rtl(sim, reason="return_safety_margin")
 
         self.traj.append((self.x, self.y))
 
@@ -132,42 +153,62 @@ class UAV:
 
     def _step_search(self, dt, world, sim):
         if sim.mission_complete:
-            self._switch_rtl(sim)
+            self._switch_rtl(sim, reason="mission_complete")
             return
 
         if not self.waypoints:
             if not sim.assign_region(self):
-                self._switch_rtl(sim)
+                self._switch_rtl(sim, reason="no_work")
                 return
             if not self.waypoints:
                 return
 
-        while self.waypoints and sim.blocks.done[self.waypoints[0]]:
-            self.waypoints.pop(0)
+        while self.waypoints:
+            wp = self.waypoints[0]
+            if isinstance(wp, int):
+                if sim.blocks.done[wp]:
+                    self.waypoints.pop(0)
+                    continue
+            else:
+                if bool(world.covered.ravel()[int(wp[2])]):
+                    self.waypoints.pop(0)
+                    continue
+            break
         if not self.waypoints:
             return
 
-        b = self.waypoints[0]
-        tx, ty = sim.blocks.xy[b]
+        wp = self.waypoints[0]
+        if isinstance(wp, int):
+            tx, ty = sim.blocks.xy[wp]
+        else:
+            tx, ty = wp[0], wp[1]
         dist = self._fly(dt, tx, ty)
 
         found, new_flat = world.mark_covered(self)
         sim.on_covered(new_flat)
 
         if found and self.verify_enabled:
-            sim.release_region(self, force=False)
-            self._start_verify(found[0], world, sim)
-            return
+            if sim.on_candidate_found(self, found[0]):
+                self._start_verify(found[0], world, sim)
+                sim.on_verify_started(self, found[0])
+                return
 
-        if dist < 25.0:
-            sim.blocks.done[b] = True
-            self.waypoints.pop(0)
+        if isinstance(wp, int):
+            if dist < 25.0:
+                sim.blocks.done[wp] = True
+                sim.on_block_done(wp)
+                self.waypoints.pop(0)
+        else:
+            f = int(wp[2])
+            if bool(world.covered.ravel()[f]) or dist < 5.0:
+                self.waypoints.pop(0)
 
-    def _switch_rtl(self, sim):
-        if self.state in ("LANDED", "CRASHED"):
+    def _switch_rtl(self, sim, reason="battery_low"):
+        if self.state in ("LANDED", "CRASHED", "STANDBY"):
             return
         self.state = "RTL"
-        sim.release_region(self, force=True)
+        sim.release_region(self, force=True, reason=f"return:{reason}")
+        sim.on_return_start(self, reason)
 
     # ------------------------------------------------------------------ 核实
 
@@ -205,3 +246,4 @@ class UAV:
             self.n_fake += 1
             self.state = "SEARCH"
         self.verify_cand = None
+        sim.on_verify_resolved(self, cand, cand.real)

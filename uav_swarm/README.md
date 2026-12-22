@@ -72,3 +72,41 @@ uav_swarm/
 - `docs\05_实验三_A2区域协同.md`：结果与分析
 - `docs\04_实验二_随机地图协同搜索.md`：A1 历史记录
 - `docs\00_项目文件地图.md`：每个文件是干什么的
+
+## 动态协同搜索 V1（新方向，保留旧基线）
+
+新增 `dynamic` 模式（`src/uavswarm/dynamic.py`）：事件驱动滚动重规划、
+高嫌疑优先、烟雾效率与交通/服务代价、返航安全余量、任务黏性/冷却/切换门槛
+防抖、可选的少派机 `STANDBY` 备份与故障 handoff 接力。动态模式默认完成目标
+为原始覆盖 `world.covered / valid_cells` 达到 100%（`completion.raw_coverage_target=1`），
+未达全图目标时不发 `coverage_complete` 且 `t_full=null`，如实记录未完成；
+旧五种策略与既有 `exp01`–`exp03` 记录未改动。
+
+- 配置：`configs/exp04_dynamic.yaml`
+- 单局：`python run_experiment.py --config configs/platform.yaml --override configs/exp04_dynamic.yaml --mode single --seed 1000 --policy dynamic --out ..\cache\tmp\single_dynamic`
+- 回放导出：`python export_replay.py --help`
+- 4 局真实 demo 回放（仅演示，不混入正式汇总）：`experiments/demo_dynamic_v1/`
+  （demo1–3 在默认资源/时间限制下未全图完成；补充 demo4 小图达到 100% 后完成）
+- 契约与设计说明：`..\docs\07_动态协同调度V1与Replay契约.md`
+- 测试：`python -m unittest discover -s tests -p "test_*.py" -v`
+
+## 动态协同搜索 V2（全队联合匹配，独立新模式）
+
+新增 `dynamic_v2` 模式（`src/uavswarm/dynamic_v2.py` 与独立分配器
+`src/uavswarm/allocation.py`）：同一决策时点把所有空闲 UAV 与候选
+连通工作区（池中释放任务 + 未覆盖块/格候选区）一起送入确定性的
+三层字典序全局匹配（最大化可安全完成工作 → 最小化预计完工/最大
+负载瓶颈 → 最小化转场/重复风险/改派副代价），并保留安全不可行边、
+每机最多一个新工作区、每区最多一机等硬约束。核实暂停、故障、返航、
+烟雾变化只释放受影响任务并整体重配空闲/受影响机，周期重规划默认
+关闭且开启时也不抢占已有任务。为 V2 逐仿真步统计有效格访问次数，
+区分首次覆盖与重复访问；Replay v1 增加可选 `visit_added` 增量字段
+与 `duplicate_visits` / `repeated_cell_count` 等指标，旧回放仍兼容。
+另外提供 `run_dynamic_v2_frontier.py` 显式输出不同派机数 K 的
+预计/实际完工时间前沿。
+
+- 配置：`configs/exp05_dynamic_v2.yaml`（旧配置与旧策略输出不变）
+- 单局：`python run_experiment.py --config configs/platform.yaml --override configs/exp05_dynamic_v2.yaml --mode single --seed 1000 --policy dynamic_v2 --out ..\cache\tmp\single_dynamic_v2`
+- 回放导出：`python export_replay.py --policy dynamic_v2 ...`
+- K 前沿：`python run_dynamic_v2_frontier.py --k-values 1-12 --out ..\cache\tmp\v2_frontier.json`
+- 架构与范围说明：`..\docs\08_动态协同调度V2优化架构.md`

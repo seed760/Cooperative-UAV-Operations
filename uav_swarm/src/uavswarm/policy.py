@@ -89,4 +89,10 @@ def make_policy(name, cfg):
         return RegionRandom()
     if name == "raster":
         return BandSweep()
+    if name == "dynamic":
+        from .dynamic import DynamicScheduler
+        return DynamicScheduler(cfg)
+    if name == "dynamic_v2":
+        from .dynamic_v2 import DynamicV2Scheduler
+        return DynamicV2Scheduler(cfg)
     raise ValueError("未知策略: " + name)

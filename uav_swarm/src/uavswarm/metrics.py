@@ -29,7 +29,7 @@ def summarize(sim):
     land_times = [u.land_time for u in sim.uavs if u.land_time is not None]
     mission_time = float(max(land_times)) if land_times else float(sim.t)
 
-    return {
+    out = {
         "seed": sim.seed,
         "policy": sim.policy_name,
         "shape": sim.terrain.shape_name,
@@ -58,3 +58,31 @@ def summarize(sim):
         "series_cw": [float(x) for x in cw],
         "series_conf": [float(x) for x in conf],
     }
+    if sim.policy_name in ("dynamic", "dynamic_v2"):
+        sched = getattr(sim, "scheduler", None)
+        if sched is not None:
+            raw_target = float(sched.raw_coverage_target)
+            raw_complete = bool(sched.completion_time is not None)
+            t_full = (round(float(sched.completion_time), 3)
+                      if sched.completion_time is not None else None)
+            completion_status = sched.completion_status(sim)
+        else:
+            raw_target = None
+            raw_complete = bool(hist[-1]["raw"] >= 1.0 - 1e-12)
+            t_full = None
+            completion_status = "incomplete_safety_or_resource_limit"
+        out.update({
+            "raw_coverage_target": raw_target,
+            "raw_complete": raw_complete,
+            "t_full": t_full,
+            "completion_status": completion_status,
+            "run_end_t": round(float(sim.t), 3),
+        })
+        if sim.policy_name == "dynamic_v2" and sched is not None:
+            if hasattr(sched, "visit_metrics"):
+                out.update(sched.visit_metrics())
+            out["match_solves"] = int(
+                sched.stats.get("match_solves", 0))
+            out["matched_edges"] = int(
+                sched.stats.get("matched_edges", 0))
+    return out

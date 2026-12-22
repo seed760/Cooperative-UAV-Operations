@@ -55,7 +55,11 @@ class Terrain:
     # ------------------------------------------------------------------ 入口
 
     def generate(self):
-        target_area = float(self.rng.uniform(5.0e6, 8.0e6))
+        area_override = self.cfg.get("scenario", {}).get("area_m2")
+        if area_override is not None:
+            target_area = float(area_override)
+        else:
+            target_area = float(self.rng.uniform(5.0e6, 8.0e6))
         self.shape_name, self.polygon = shape_at(self.shape_index, target_area, self.rng)
         self.size = float(self.polygon.max() + 60.0)
         self.n = int(math.ceil(self.size / self.grid))

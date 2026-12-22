@@ -17,6 +17,7 @@ from .metrics import summarize
 from .sim import Simulation
 
 POLICIES = ["region", "nearest", "random", "raster", "scanonly"]
+ALL_POLICIES = POLICIES + ["dynamic", "dynamic_v2"]
 
 
 def _agg(rows, key):
@@ -48,9 +49,9 @@ def _dump(rows, out, series=None):
             w.writerow(["" if r[k] is None else r[k] for k in keys])
 
 
-def _summary(rows):
+def _summary(rows, policies=None):
     out = {}
-    for pol in POLICIES:
+    for pol in (policies or POLICIES):
         sub = [r for r in rows if r["policy"] == pol]
         if not sub:
             continue
@@ -96,16 +97,17 @@ def run_single(cfg, out, seed, policy, shape=None, gif=False, video_mode=None):
     return m
 
 
-def run_batch(cfg, out, make_video=False, grid=True):
+def run_batch(cfg, out, make_video=False, grid=True, policies=None):
     _prepare(out)
+    policies = list(policies or POLICIES)
     n_maps = int(cfg["experiment"]["n_maps"])
     start = int(cfg["experiment"]["seed_start"])
     seeds = list(range(start, start + n_maps))
 
-    rows, series = [], {p: [] for p in POLICIES}
+    rows, series = [], {p: [] for p in policies}
     t0 = time.time()
     for si, seed in enumerate(seeds, 1):
-        for pol in POLICIES:
+        for pol in policies:
             sim = Simulation(cfg, seed, pol).run()
             m = summarize(sim)
             rows.append(m)
@@ -113,7 +115,7 @@ def run_batch(cfg, out, make_video=False, grid=True):
         logging.info("地图 %d/%d 完成，累计 %.1fs", si, n_maps, time.time() - t0)
 
     _dump(rows, out, {p: [(t, cw, cf) for (t, cw, cf) in series[p]] for p in series})
-    summary = _summary(rows)
+    summary = _summary(rows, policies)
     (out / "data" / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -150,7 +152,7 @@ def run_batch(cfg, out, make_video=False, grid=True):
     print("=" * 64)
     print(header)
     print("-" * 64)
-    for pol in POLICIES:
+    for pol in policies:
         s = summary.get(pol)
         if not s:
             continue
@@ -169,7 +171,9 @@ def main(argv=None):
     parser.add_argument("--out", default=None)
     parser.add_argument("--mode", choices=["single", "batch"], default="batch")
     parser.add_argument("--seed", type=int, default=None)
-    parser.add_argument("--policy", default="region", choices=POLICIES)
+    parser.add_argument("--policy", default="region", choices=ALL_POLICIES)
+    parser.add_argument("--policies", default=None,
+                        help="批量模式策略列表，逗号分隔，默认沿用五种基线策略")
     parser.add_argument("--shape", type=int, default=None)
     parser.add_argument("--n-maps", type=int, default=None)
     parser.add_argument("--gif", action="store_true")
@@ -198,7 +202,14 @@ def main(argv=None):
         run_single(cfg, out, seed, args.policy, shape=args.shape,
                    gif=args.gif, video_mode=("overview" if args.video else None))
     else:
-        run_batch(cfg, out, make_video=args.video, grid=not args.no_grid)
+        policies = None
+        if args.policies:
+            policies = [p.strip() for p in args.policies.split(",") if p.strip()]
+            unknown = [p for p in policies if p not in ALL_POLICIES]
+            if unknown:
+                parser.error(f"未知策略: {unknown}")
+        run_batch(cfg, out, make_video=args.video, grid=not args.no_grid,
+                  policies=policies)
 
 
 if __name__ == "__main__":

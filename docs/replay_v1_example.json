@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "run_id": "demo-example-seed0-shape00",
+  "label": "Replay JSON v1 最小契约示例（仅用于说明字段，不是实验数据）",
+  "algorithm": "dynamic_v1",
+  "scenario": {
+    "map_id": "shape-00",
+    "seed": 0,
+    "smoke_condition": "static",
+    "pause_condition": "verify_pause_enabled",
+    "failure_condition": "single_crash_at_3s",
+    "completion_target": "raw_coverage>=1"
+  },
+  "world": {
+    "width_cells": 2,
+    "height_cells": 1,
+    "cell_size_m": 50.0,
+    "valid_cells": [[0, 0], [1, 0]],
+    "high_suspicion": [
+      {"id": "hs0", "cells": [[1, 0]], "score": 2.5}
+    ]
+  },
+  "snapshots": [
+    {
+      "t_s": 0.0,
+      "uavs": [
+        {"id": 0, "x": 0, "y": 0, "status": "search", "battery_pct": 100.0, "task_id": "T0001"},
+        {"id": 1, "x": 1, "y": 0, "status": "search", "battery_pct": 100.0, "task_id": "T0002"}
+      ],
+      "task_owners": [
+        {"task_id": "T0001", "uav_id": 0, "cells": [[0, 0]]},
+        {"task_id": "T0002", "uav_id": 1, "cells": [[1, 0]]}
+      ],
+      "coverage_added_cells": [],
+      "smoke_regions": [
+        {"id": "smoke0", "cells": [[1, 0]], "intensity": 0.05}
+      ]
+    },
+    {
+      "t_s": 5.0,
+      "uavs": [
+        {"id": 0, "x": 0, "y": 0, "status": "landed", "battery_pct": 70.0, "task_id": null},
+        {"id": 1, "x": 1, "y": 0, "status": "crashed", "battery_pct": 50.0, "task_id": null}
+      ],
+      "task_owners": [],
+      "coverage_added_cells": [[0, 0], [1, 0]],
+      "smoke_regions": [
+        {"id": "smoke0", "cells": [[1, 0]], "intensity": 0.05}
+      ]
+    }
+  ],
+  "events": [
+    {"t_s": 0.0, "type": "assignment", "uav_id": 0, "task_id": "T0001", "message": "new_task:init; blocks=1"},
+    {"t_s": 0.0, "type": "assignment", "uav_id": 1, "task_id": "T0002", "message": "new_task:init; blocks=1"},
+    {"t_s": 1.0, "type": "pause", "uav_id": 0, "message": "verify_pause cid=1 s=0.800 timer=20.0s"},
+    {"t_s": 1.2, "type": "verification", "uav_id": 0, "message": "cid=1 verdict=real verify_time=2.00s"},
+    {"t_s": 1.4, "type": "resume", "uav_id": 0, "message": "after_broadcast"},
+    {"t_s": 1.5, "type": "release", "uav_id": 0, "task_id": "T0001", "message": "verify_pause; cells=1"},
+    {"t_s": 1.6, "type": "assignment", "uav_id": 0, "task_id": "T0001", "message": "reassign_pool; cells=1"},
+    {"t_s": 2.0, "type": "smoke_change", "message": "t=2s center=(50,25)m radius=50m factor=1.20 cells=1; replan"},
+    {"t_s": 3.0, "type": "failure", "uav_id": 1, "message": "uav_failure at t=3.0s; owned_tasks=1"},
+    {"t_s": 3.1, "type": "handoff", "task_id": "T0002", "from_uav_id": 1, "to_uav_id": 0, "message": "failure_relay; blocks=1"},
+    {"t_s": 4.8, "type": "coverage_complete", "message": "raw_coverage=100.00% (2/2); target=100.00%; C_w=100.00%"},
+    {"t_s": 4.9, "type": "return_start", "uav_id": 0, "message": "reason=mission_complete; battery=84.00Wh (70.0%); return_need=0.10Wh"},
+    {"t_s": 5.0, "type": "landed", "uav_id": 0, "message": "reason=rtl; battery=84.00Wh (70.0%)"}
+  ],
+  "metrics": {
+    "cw_final": 1.0,
+    "raw_final": 1.0,
+    "raw_coverage_target": 1.0,
+    "raw_complete": true,
+    "t_full": 4.8,
+    "completion_status": "complete",
+    "raw_cells_covered": 2,
+    "valid_cells_total": 2,
+    "confirmed": 1,
+    "n_real": 1,
+    "mission_time": 5.0,
+    "uav_total": 2,
+    "uav_dispatched": 2,
+    "handoffs": 1,
+    "failures": 1,
+    "smoke_changes": 1,
+    "snapshots": 2,
+    "events": 13
+  }
+}
