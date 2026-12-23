@@ -90,10 +90,16 @@ class DynamicV20Scheduler(DynamicV9Scheduler):
         self.predict_seconds = 0.
         self.model = None
         if self.mode == "learned":
-            from .relay_model import load_model
-            self.model = load_model(options)
+            self.model = self._load_model(options)
         elif self.mode not in ("collect", "baseline"):
             raise ValueError("未知学习模式")
+
+    def _load_model(self, options):
+        from .relay_model import load_model
+        return load_model(options)
+
+    def _features(self, sim, eta, base, group):
+        return features(self, sim, eta, base, group)
 
     def scenario_conditions(self, sim):
         return dict(super().scenario_conditions(sim), assignment_rule="learned_finish",
@@ -120,7 +126,7 @@ class DynamicV20Scheduler(DynamicV9Scheduler):
             except ValueError:
                 continue
             choices[label] = group
-        rows = {k: features(self, sim, eta, base, g) for k,g in choices.items()}
+        rows = {k: self._features(sim, eta, base, g) for k,g in choices.items()}
         identity = {}
         if self.mode == "collect" or self.force is not None:
             identity = {k: (signature(base), signature(g)) for k,g in choices.items()}

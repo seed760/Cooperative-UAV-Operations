@@ -95,6 +95,9 @@ def make_policy(name, cfg):
     if name == "dynamic_v3":
         from .dynamic_v3 import DynamicV3Scheduler
         return DynamicV3Scheduler(cfg)
+    if name == "dynamic_v21":
+        from .dynamic_v21 import DynamicV21Scheduler
+        return DynamicV21Scheduler(cfg)
     if name == "dynamic_v20":
         from .dynamic_v20 import DynamicV20Scheduler
         return DynamicV20Scheduler(cfg)
