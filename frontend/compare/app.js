@@ -3,17 +3,35 @@ const $ = id => document.getElementById(id);
 const dataset = JSON.parse($("dataset").textContent);
 const {select, point} = comparison(dataset);
 let versions, classes, stats, curve;
-const names = ["逐机分配", "全队匹配", "联合选路", "自适应扫掠", "动态接力", "按工作量分区", "v1.5 固定分区"];
+const names = ["逐机分配", "全队匹配", "联合选路", "自适应扫掠", "动态接力", "按工作量分区", "v1.5 固定分区", "联合改派", "协同收尾"];
+const versionColors = "abcdefghi";
 function chooseVersions() {
   const ids = [...$("compare").value].map(Number);
   versions = ids.map(i => dataset.meta.versions[i]);
-  classes = ids.map(i => "abcdefg"[i]);
+  classes = ids.map(i => versionColors[i]);
   ({stats, curve} = comparison(dataset, versions));
   $("legend").innerHTML = ids.map((i,k) =>
     `<span class="${classes[k]}">${versions[k]} <em>${names[i]}</em></span>`).join("");
   document.documentElement.style.setProperty("--count", versions.length);
   document.body.classList.toggle("four", versions.length >= 4);
   document.body.classList.toggle("five", versions.length >= 5);
+  document.body.classList.toggle("eight", versions.length === 8);
+  renderOverview();
+}
+
+let overviewKey;
+function renderOverview() {
+  const [a,b] = versions.slice(-2);
+  if (overviewKey === a + b) return;
+  overviewKey = a + b;
+  const all = dataset.pairs, pairs = all.filter(p => [a,b].every(v => p.runs[v].tFull !== null));
+  const diffs = pairs.map(p => p.runs[a].tFull - p.runs[b].tFull);
+  const wins = diffs.filter(d => d > 0).length, losses = diffs.filter(d => d < 0).length;
+  const saving = diffs.reduce((sum, d) => sum + d, 0) / pairs.length;
+  $("summaryLabel").textContent = `全部 ${all.length} 组 · 70 分钟 · 两版共同搜完 ${pairs.length} 组`;
+  $("summaryResult").textContent = `${b} 比 ${a} ` + (saving === 0 ? "平均用时相同" :
+    `平均${saving > 0 ? "快" : "慢"} ${fmt(Math.abs(saving),2)} 秒`);
+  $("summaryDetail").textContent = `${wins} 胜　${pairs.length - wins - losses} 平　${losses} 负`;
 }
 const shapes = ["矩形", "L 形", "T 形", "U 形", "十字", "哑铃", "楔形", "星形",
   "靴形", "海岸", "峡谷", "双叶", "C 形", "箭头", "不规则", "矩形 II"];
@@ -25,7 +43,7 @@ function clock(seconds) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 const ratio = (x, n) => `${x}<small> / ${n}</small>`;
-let metric = "raw", series, cursor = 0, coords;
+let metric = "tail", series, cursor = 0, coords;
 for (const pair of dataset.pairs.filter(p => p.fleet === 9 && p.pause && p.smoke)) {
   $("seed").add(new Option(`${pair.seed} · ${shapes[pair.shape]}`, pair.seed));
 }
@@ -53,9 +71,15 @@ function plot(group, f, budget) {
   series = curve(group, tail ? "raw" : metric);
   const W = Math.max(236, $("plot").clientWidth), H = 252;
   const left = 43, right = W - 17, top = 17, bottom = H - 31;
-  const x = t => left + (right - left) * t / 70;
+  // 按可见的实际分钟采样缩放收尾，未达标的曲线仍展示到时限。
+  const first95 = series.map(line => line.findIndex(v => v >= 95));
+  const last100 = series.map(line => line.findIndex(v => v >= 100));
+  const start = tail && first95.some(t => t >= 0) ?
+    Math.max(0, Math.min(...first95.filter(t => t >= 0)) - 2) : 0;
+  const end = tail && last100.every(t => t >= 0) ? Math.min(70, Math.max(...last100) + 2) : 70;
+  const x = t => left + (right - left) * (t - start) / (end - start);
   const y = p => top + (bottom - top) * (100 - p) / (100 - floor);
-  coords = {W, left, right, x, y, floor};
+  coords = {W, left, right, x, y, floor, start, end};
   const svg = [`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
     <defs><clipPath id="bounds"><rect x="${left}" y="${top - 2}" width="${right-left}" height="${bottom-top+2}"/></clipPath></defs>`];
   for (let i = 0; i <= 5; i++) {
@@ -63,13 +87,15 @@ function plot(group, f, budget) {
     svg.push(`<path d="M${left} ${y(pct)}H${right}" class="gridline"/>
       <text x="${left-8}" y="${y(pct)+4}" text-anchor="end">${pct}%</text>`);
   }
-  for (let t = 0; t <= 70; t += 10) {
+  const tick = tail ? Math.max(1,Math.ceil((end-start)/(W < 440 ? 5 : 9))) : 10;
+  for (let t = start; t <= end; t += tick) {
     svg.push(`<text x="${x(t)}" y="${H-9}" text-anchor="middle">${t}</text>`);
   }
-  if (f.smoke) svg.push(`<path d="M${x(10)} ${top}V${bottom}" class="smoke"/>
+  if (f.smoke && start <= 10 && end >= 10) svg.push(`<path d="M${x(10)} ${top}V${bottom}" class="smoke"/>
     <text class="amber" x="${x(10)+5}" y="${top+14}">烟雾加重</text>`);
-  if (budget < 70) svg.push(`<rect x="${x(budget)}" y="${top}" width="${right-x(budget)}" height="${bottom-top}" fill="#07101a" opacity=".58"/>
-    <path d="M${x(budget)} ${top}V${bottom}" class="cutoff"/>`);
+  const cutoff = Math.max(start,budget);
+  if (cutoff < end) svg.push(`<rect x="${x(cutoff)}" y="${top}" width="${right-x(cutoff)}" height="${bottom-top}" fill="#07101a" opacity=".58"/>
+    <path d="M${x(cutoff)} ${top}V${bottom}" class="cutoff"/>`);
   for (const [i, values] of series.entries()) {
     const path = values.map((p, m) => `${m ? "L" : "M"}${x(m).toFixed(2)} ${y(p).toFixed(2)}`).join("");
     svg.push(`<path clip-path="url(#bounds)" class="line ${classes[i]}" d="${path}"/>
@@ -77,15 +103,15 @@ function plot(group, f, budget) {
   }
   svg.push(`<path id="pointer" d="M0 ${top}V${bottom}" stroke="#cdd7ea" stroke-opacity=".48"/></svg>`);
   $("plot").innerHTML = svg.join("");
-  const hints = {tail:"只显示 95% 至 100% 覆盖", high:"先验最高的 5% 有效格", raw:"全图有效格覆盖率",
+  const hints = {tail:`95% 至 100% 覆盖 · 第 ${start}–${end} 分钟`, high:"先验最高的 5% 有效格", raw:"全图有效格覆盖率",
     overlap:"跨机重叠格 ÷ 已覆盖格", revisit:"同一架机离开视场后再次观察的格 ÷ 已覆盖格",
     zero:"未扫到新格的搜索航程 ÷ 全部搜索航程"};
-  $("curveHint").textContent = `${hints[metric]} · 每分钟累计值，按图平均${budget < 70 ? " · 阴影为预算外" : ""}`;
+  $("curveHint").textContent = `${hints[metric]} · 每分钟累计值，按图平均${budget < start ? " · 图中时间均超预算" : budget < end ? " · 阴影为预算外" : ""}`;
   readCurve(budget);
 }
 
 function readCurve(m) {
-  cursor = Math.max(0, Math.min(70, Math.round(m)));
+  cursor = Math.max(coords.start, Math.min(coords.end, Math.round(m)));
   const {x, y, floor} = coords;
   $("pointer").setAttribute("transform", `translate(${x(cursor)} 0)`);
   $("readout").innerHTML = `<span>第 ${cursor} 分钟</span>` + series.map((line, i) => {
@@ -226,7 +252,8 @@ $("mapList").onclick = e => {
 };
 $("plot").onpointermove = $("plot").onpointerdown = e => {
   const rect = $("plot").getBoundingClientRect();
-  readCurve(((e.clientX-rect.left)*coords.W/rect.width-coords.left)*70/(coords.right-coords.left));
+  readCurve(coords.start + ((e.clientX-rect.left)*coords.W/rect.width-coords.left)*
+    (coords.end-coords.start)/(coords.right-coords.left));
 };
 $("plot").onpointerleave = () => readCurve(+$("minutes").value);
 $("plot").onkeydown = e => {
@@ -235,10 +262,15 @@ $("plot").onkeydown = e => {
     readCurve(cursor + (e.key === "ArrowRight" ? 1 : -1));
   }
 };
-$("reset").onclick = () => {
-  for (const [id, value] of Object.entries({compare:"45",fleet:9,seed:0,pause:1,smoke:1,minutes:70,target:"home",factor:"full"})) $(id).value = value;
-  chooseMetric("raw");
+function resetFilters() {
+  for (const [id, value] of Object.entries({compare:"78",fleet:9,seed:0,pause:1,smoke:1,minutes:70,target:"home",factor:"full"})) $(id).value = value;
+  chooseMetric("tail");
   render();
+}
+$("reset").onclick = () => {
+  resetFilters();
+  $("scenario").value = "cross";
+  $("scenario").dispatchEvent(new Event("change"));
 };
 window.addEventListener("resize", render);
 render();

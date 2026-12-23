@@ -48,6 +48,41 @@ data.pairs.forEach(({runs,...conditions},i)=>{
 for (const k of ["digest","n","grid","dt","valid"]) assert.deepEqual(v6study[k],pauseStudy[k]);
 pauseStudy.runs[v6study.version]=v6study.run;
 study.pauseRuns = pauseStudy.runs;
+const cross = study.cross = {runs:{}};
+const scenarioKey = p => [p.seed,p.fleet,p.pause,p.smoke].join("/");
+for(const [folder,v] of [["exp12_joint",8],["exp13_finish",9]]){
+  const get = name => require(`../../uav_swarm/experiments/${folder}/${name}.json`);
+  const version = `v1.${v}.0`, ext = get("runs_v1"+v);
+  const archive = new Map(get("runs").pairs.filter(p=>p.sample !== "new").map(p=>[scenarioKey(p),p]));
+  assert.equal(archive.size,192);
+  assert.equal(ext.version,version);
+  assert.equal(ext.pairs.length,192);
+  data.meta.versions.push(version);
+  data.pairs.forEach(({runs,...conditions},i)=>{
+    const {result:r,...meta} = ext.pairs[i];
+    assert.deepEqual(meta,conditions);
+    const old = archive.get(scenarioKey(meta)), expected = old.runs.full;
+    assert.equal(old.digest,meta.digest);
+    assert.deepEqual(old.smokeHistory,meta.smokeHistory);
+    assert.equal(r.samples.length,Math.ceil(r.end/60)+1);
+    const last = r.samples.at(-1);
+    assert.deepEqual([r.t95,r.tFull,r.tHome,last[0],last[3],last[5],last[8],
+      last[2]/last[0],last[9]/last[0],r.samples[10][1]/meta.high],
+      [expected.t95,expected.full,expected.home,expected.covered,expected.km,expected.sent,
+       expected.zero,expected.shared,expected.repeat,expected.high600]);
+    if(!meta.pause) assert.equal(last[4],0);
+    runs[version] = r;
+  });
+  for (const [name,scene] of [["u2003",study],["u2003_pause",pauseStudy],["cross2004",cross]]){
+    const replay = get(name+"_v1"+v);
+    assert.equal(replay.version,version);
+    for (const k of ["digest","n","grid","dt","valid"]){
+      if (scene === cross && v === 8) scene[k] = replay[k];
+      assert.deepEqual(replay[k],scene[k]);
+    }
+    scene.runs[version] = replay.run;
+  }
+}
 const ablation = require("../../uav_swarm/experiments/exp09_paired/ablation.json");
 const {select, stats, point} = comparison(data, original);
 const page = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
@@ -62,7 +97,7 @@ for (const name of ["app.js", "metrics.js", "study.js", "style.css"]) {
   const normalize = s => s.replaceAll("\r\n", "\n");
   assert.ok(normalize(page).includes(normalize(fs.readFileSync(path.join(__dirname, name), "utf8"))));
 }
-assert.deepEqual(data.meta.versions, ["v1.1.0", "v1.2.0", "v1.3.0", "v1.4.0", "v1.5.0", "v1.6.0", "480m"]);
+assert.deepEqual(data.meta.versions, ["v1.1.0", "v1.2.0", "v1.3.0", "v1.4.0", "v1.5.0", "v1.6.0", "480m", "v1.8.0", "v1.9.0"]);
 assert.deepEqual(JSON.parse(page.match(/id="v6ablation">(.+?)<\/script>/s)[1]),
   v6cases.pairs.map(p=>({pause:p.pause,...p.runs})));
 assert.equal(v6cases.pairs.length,32);
@@ -119,7 +154,14 @@ for (const e of dynamicRun.relays) {
   assert.equal(new Set(e.cells).size, e.cells.length);
   for (const uid of [e.from_uav_id,e.to_uav_id]) assert.ok(dynamicRun.tracks[uid][e.t_s/pauseStudy.dt]);
 }
-for (const [scene,pair] of [[study,u],[pauseStudy,storm]]) for (const v of Object.keys(scene.runs)) {
+const [demo] = select({seed:2004,fleet:9,smoke:true,pause:false});
+assert.equal(demo.digest,cross.digest);
+assert.deepEqual(Object.values(cross.runs).map(r=>[r.t95,r.full,r.first.filter(t=>t>1360).length]),
+  [[1286,1502,298],[1276,1374,33]]);
+const latest = comparison(data,["v1.8.0","v1.9.0"]).stats(data.pairs,70);
+assert.equal(latest.both,192);
+assert.equal((latest.versions[0].tFull-latest.versions[1].tFull).toFixed(2),"27.14");
+for (const [scene,pair] of [[study,u],[pauseStudy,storm],[cross,demo]]) for (const v of Object.keys(scene.runs)) {
   const r = scene.runs[v], result = pair.runs[v];
   if(v==="v1.6.0"){
     assert.equal(r.exits.length,result.planning.exit_changes);
@@ -132,17 +174,17 @@ for (const [scene,pair] of [[study,u],[pauseStudy,storm]]) for (const v of Objec
   }
   assert.equal(r.t95, result.t95);
   assert.equal(r.full, result.tFull);
-  assert.equal(r.tracks.length, u.fleet);
-  assert.equal(Math.max(...r.tracks.map(t => (t.length - 1) * study.dt)), r.full);
+  assert.equal(r.tracks.length, pair.fleet);
+  assert.equal(Math.max(...r.tracks.map(t => (t.length - 1) * scene.dt)), r.full);
   for (const [key, col] of [["first", 0],["shared", 2],["reentered", 9]]) {
-    assert.equal(r[key].length, u.valid);
+    assert.equal(r[key].length, pair.valid);
     result.samples.forEach((sample, i) => {
       assert.equal(r[key].filter(t => t >= 0 && t <= i * 60).length, sample[col]);
     });
   }
 }
 const choices = [...page.match(/<select id="compare".*?<\/select>/s)[0].matchAll(/value="(\d+)"/g)].map(m => m[1]);
-assert.deepEqual(choices, ["45","65","465","012345","35","25","15","05","34","01234","24","14","04","23","0123","13","03","012","12","02","01"]);
+assert.deepEqual(choices, ["78","57","58","578","08","01234578","45","65","465","012345","35","25","15","05","34","01234","24","14","04","23","0123","13","03","012","12","02","01"]);
 for (const ids of choices) {
   const chosen = [...ids].map(i => data.meta.versions[i]);
   const {stats, curve} = comparison(data, chosen);
@@ -164,4 +206,4 @@ for (const ids of choices) {
     }
   }
 }
-console.log(`Exp10 and both U2003 replays match. All ${choices.length} selections × 12 groups × 61 deadlines passed.`);
+console.log(`Exp12/13, U2003 and cross2004 replays match. All ${choices.length} selections × 12 groups × 61 deadlines passed.`);

@@ -6,6 +6,7 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE.parents[1] / "uav_swarm/experiments/exp07_paired/runs.json"
 V15_FOLDER = DATA.parent.parent / "exp09_paired"
 V16_FOLDER = DATA.parent.parent / "exp10_paired"
+LATEST = {8: DATA.parent.parent / "exp12_joint", 9: DATA.parent.parent / "exp13_finish"}
 
 
 def add_version(dataset, study, folder, number):
@@ -50,6 +51,8 @@ def build():
             raise ValueError("固定分区与主样本不一致")
         p["runs"]["480m"] = row["result"]
     dataset["meta"]["versions"].append("480m")
+    for number, folder in LATEST.items():
+        add_version(dataset, study, folder, number)
     pause = json.loads((V15_FOLDER / "u2003_pause.json").read_bytes())
     pair, = (p for p in dataset["pairs"] if p["seed"] == 2003 and p["fleet"] == 9
              and p["smoke"] and p["pause"])
@@ -60,6 +63,23 @@ def build():
     if late["version"] != "v1.6.0" or any(late[k] != pause[k] for k in ("digest","n","grid","dt","valid")):
         raise ValueError("v1.6 加烟停机回放与前版场景不一致")
     pause["runs"]["v1.6.0"] = late["run"]
+    cross = {"runs": {}}
+    cross_pair, = (p for p in dataset["pairs"] if p["seed"] == 2004 and p["fleet"] == 9
+                   and p["smoke"] and not p["pause"])
+    for number, folder in LATEST.items():
+        version = f"v1.{number}.0"
+        for prefix, scene, source in (("u2003_pause", pause, pair), ("cross2004", cross, cross_pair)):
+            case = json.loads((folder / f"{prefix}_v1{number}.json").read_bytes())
+            if case["version"] != version or case["digest"] != source["digest"]:
+                raise ValueError(f"{version} {prefix} 场景不匹配")
+            for k in ("digest", "n", "grid", "dt", "valid"):
+                if case[k] != scene.setdefault(k, case[k]):
+                    raise ValueError(f"{version} {prefix} 网格不一致")
+            run, reference = case["run"], source["runs"][version]
+            if (run["full"], run["t95"]) != (reference["tFull"], reference["t95"]):
+                raise ValueError(f"{version} {prefix} 回放时间不一致")
+            scene["runs"][version] = run
+    study["cross"] = cross
     for version, run in pause["runs"].items():
         result = pair["runs"][version]
         if (run["full"], run["t95"]) != (result["tFull"], result["t95"]):

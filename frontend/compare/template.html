@@ -16,16 +16,22 @@
   </svg>
   <strong>协同搜救</strong>
   <nav><span aria-current="page">算法对比</span><a href="fill_lab.html">单区实验</a><a href="joint.html">联合改派</a><a href="finish.html">协同收尾</a><a href="offline_replay.html">离线回放 ↗</a></nav>
-  <span class="exp">EXP 10　/　192 组 × 6 版 + 固定分区</span>
+  <span class="exp">EXP 13　/　192 组 × 8 版 + 固定分区</span>
 </div></header>
 <main class="wrap">
   <div class="heading">
     <div><h1>动态调度对比</h1><p id="subtitle"></p></div>
     <div class="legend" id="legend"></div>
     <select id="compare" aria-label="对比版本">
+      <option value="78" selected>v1.8.0 对 v1.9.0</option>
+      <option value="57">v1.6.0 对 v1.8.0</option>
+      <option value="58">v1.6.0 对 v1.9.0</option>
+      <option value="578">v1.6.0、v1.8.0 与 v1.9.0</option>
+      <option value="08">v1.1.0 对 v1.9.0</option>
+      <option value="01234578">全部八个版本</option>
       <option value="45">v1.5.0 对 v1.6.0</option><option value="65">固定 480 米对 v1.6.0</option>
       <option value="465">v1.5.0、固定 480 米与 v1.6.0</option>
-      <option value="012345">全部六个版本</option>
+      <option value="012345">v1.1.0 至 v1.6.0</option>
       <option value="35">v1.4.0 对 v1.6.0</option><option value="25">v1.3.0 对 v1.6.0</option>
       <option value="15">v1.2.0 对 v1.6.0</option><option value="05">v1.1.0 对 v1.6.0</option>
       <option value="34">v1.4.0 对 v1.5.0</option><option value="01234">v1.1.0 至 v1.5.0</option>
@@ -37,7 +43,10 @@
       <option value="02">v1.1.0 对 v1.3.0</option><option value="01">v1.1.0 对 v1.2.0</option>
     </select>
   </div>
-  <div class="intro"><span>v1.6.0 按预计工作量分区，在区内覆盖达到 70% 后重新选择出口。</span><a href="#study">查看 U 形地图上的出口调整 ↓</a></div>
+  <div class="intro" id="overview">
+    <div><span id="summaryLabel"></span><strong id="summaryResult"></strong><span id="summaryDetail"></span></div>
+    <button id="demo">复盘十字图 · 22:40 ↓</button>
+  </div>
   <section class="filters panel" aria-label="配对条件">
     <label>机队规模<select id="fleet"><option value="6">6 架</option><option value="9" selected>9 架</option><option value="12">12 架</option></select></label>
     <label>目标核实<select id="pause"><option value="1">停机核实</option><option value="0">不停机</option></select></label>
@@ -50,7 +59,7 @@
   <div class="grid">
     <section class="panel">
       <div class="row"><h2>搜索进度</h2><div class="tabs" id="metric">
-        <button data-key="raw" aria-pressed="true">全图</button><button data-key="high" aria-pressed="false">重点区</button><button data-key="tail" aria-pressed="false">最后 5%</button>
+        <button data-key="raw" aria-pressed="false">全图</button><button data-key="high" aria-pressed="false">重点区</button><button data-key="tail" aria-pressed="true">最后 5%</button>
         <button data-key="overlap" aria-pressed="false">跨机重叠</button><button data-key="revisit" aria-pressed="false">同机重访</button><button data-key="zero" aria-pressed="false">零新增航程</button>
       </div></div>
       <p class="note" id="curveHint"></p>
@@ -75,14 +84,17 @@
     </section>
   </div>
   <section class="panel details" id="study">
-    <div class="row"><h2>航迹复盘 · U 形地图</h2>
+    <div class="row"><h2 id="studyTitle">航迹复盘 · 十字图</h2>
       <select id="scenario" aria-label="回放场景">
-        <option value="pause">加烟停机 · v1.5 与 v1.6</option>
-        <option value="legacy">加烟停机 · v1.4 与 v1.5</option>
-        <option value="static">静态烟雾 · 不停机 · 六版航迹</option>
+        <option value="cross">十字 · 加烟不停机 · v1.8 与 v1.9</option>
+        <option value="latest">U 形 · 加烟停机 · v1.8 与 v1.9</option>
+        <option value="clear">U 形 · 静态不停机 · v1.8 与 v1.9</option>
+        <option value="pause">U 形 · 加烟停机 · v1.5 与 v1.6</option>
+        <option value="legacy">U 形 · 加烟停机 · v1.4 与 v1.5</option>
+        <option value="static">U 形 · 静态不停机 · 八版航迹</option>
       </select>
     </div>
-    <p class="note">种子 2003 · 9 架 · 每 2 秒记录一次位置，隐藏返航段。这里单独控制时间，不跟随上方筛选。</p>
+    <p class="note"><span id="studyScene"></span> · 9 架 · 每 2 秒记录一次位置，隐藏返航段。这里单独控制时间，不跟随上方筛选。</p>
     <p id="caseDelta"></p>
     <div id="relays" aria-label="跳到接力或改变出口时刻"></div>
     <div class="studyTools">
@@ -99,7 +111,7 @@
     <p id="relayHint" aria-live="polite"></p>
     <div id="tracks"></div>
     <p id="studyHint" class="note"></p>
-    <h3>同一张 U 形图，换个条件还会更快吗？</h3>
+    <h3 id="caseQuestion"></h3>
     <p class="note">固定 9 架，按完整实验时长统计。高亮行对应当前回放，变化量为新版减去前一版，负数表示省时。</p>
     <table class="caseTimes">
       <thead><tr><th>烟雾与核实</th><th id="older"></th><th id="newer"></th><th>前 95% 变化</th><th>最后 5% 变化</th><th>总变化</th></tr></thead>
@@ -144,12 +156,13 @@
   </details>
   <section class="panel details">
     <div class="row"><h2>指标明细</h2><span class="note" id="sample"></span></div>
-    <table><thead><tr id="headings"></tr></thead><tbody id="metrics"></tbody></table>
+    <div class="metricsScroll"><table><thead><tr id="headings"></tr></thead><tbody id="metrics"></tbody></table></div>
     <p class="note">最后两行采用同一批已搜完且全部返航的地图。配对数变化时，请勿跨行相减。</p>
   </section>
   <details class="panel" id="notes">
     <summary>实验条件与读图方法</summary>
-    <p>16 张地图各配一个种子，每张分别跑 3 档机数、2 种核实规则、2 种烟雾条件、6 个版本和固定 480 米对照。每组复用地图、先验、基地、起点、目标和烟雾场。按图等权计算，切换条件时保持当前种子。</p>
+    <p>16 张地图各配一个种子，每张分别跑 3 档机数、2 种核实规则、2 种烟雾条件、8 个版本和固定 480 米对照。每组复用地图、先验、基地、起点、目标和烟雾场。按图等权计算，切换条件时保持当前种子。</p>
+    <p>v1.8.0 联合考虑路线和任务改派。v1.9.0 在收尾阶段尝试多机同时接力，并为剩余区域试算不同路线。v1.7.0 是<a href="fill_lab.html">单区填补实验</a>，只评估局部路径。另有 64 组新种子验证可在<a href="finish.html">协同收尾</a>中单独查看。</p>
     <p>v1.6.0 以 8×8 格为基础单元，在 24×24 格窗口中按预计秒数分区。优先级、视场和停机成本分开计算。出口调整显示的是当时的计划，覆盖与航迹显示实际执行结果。</p>
     <p>v1.4.0 在原来的扫掠路线外，还尝试按局部视野选择偶数行宽度。短停机保留任务和预测下一区域入口两个实验开关均关闭。此处沿用实验 07 的种子 2000–2015，另有 <a href="v14_compare.html">实验 08 的 32 组独立对照</a>，两批数据分开统计。</p>
     <p>总时限 70 分钟，滑杆只改变统计截止时间。轨迹每 2 秒结算，折线每分钟取样，提前结束保持终值。全图要求全部有效 20 米网格被观测，完成与返航按仿真步记录。返航要求所有已派飞机均正常飞回基地，耗尽电量降落不算。搜完地图仍可能有目标在核实。</p>
@@ -160,7 +173,7 @@
     <p>收尾匹配统计只看所选版本都完成的地图。从达到 95% 起，到搜完全图之前，汇总至少产出一条匹配的决策次数。自 v1.3.0 起只计当前空闲飞机，即将完成任务的飞机只提供预测。接力和出口复议另计。一个候选区也可能包含多个格子。该项按决策次数计数，不能用作耗时比例。</p>
     <p>本实验关闭随机坠机，将电池设为 500 Wh，保留返航约束，便于观察调度。历史回放采用独立条件。图中“—”表示没有满足该行条件的配对，未完成局仍计入达标率和覆盖均值。接近 100% 的覆盖率不代表搜完。</p>
   </details>
-  <footer>实验 10　·　沿用实验 07 的配对条件　·　数据已内嵌，可离线使用</footer>
+  <footer>实验 13　·　沿用实验 07 的配对条件　·　数据已内嵌，可离线使用</footer>
 </main>
 <script type="application/json" id="dataset">{{data}}</script>
 <script type="application/json" id="caseData">{{study}}</script>

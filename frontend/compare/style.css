@@ -27,6 +27,45 @@ h1 { font-size:26px; letter-spacing:.04em; font-weight:650 }
 .e { color:#f19ed2 }
 .f { color:#81edb0 }
 .g { color:#ecd17e }
+.h { color:#ffab87 }
+.i { color:#54e2ed }
+.line.h { stroke-dasharray:9 4 }
+.legend .h::before { border-top-style:dashed }
+.track .h { margin-top:-8px }
+.track .i { margin-top:3px }
+#overview { padding:12px 16px; border-radius:9px; background:#112635; border:1px solid #214451; align-items:center }
+#overview div { display:flex; align-items:baseline; gap:5px 20px; flex-wrap:wrap }
+#overview strong { color:var(--text); font-size:15px }
+#summaryDetail { color:#9be3d0 }
+#demo { background:#15383f; color:#88edf0; border-color:#26636a }
+#demo:hover { background:#23515a }
+#relays [data-time][aria-pressed=true] { color:#88edf0; border-color:#26636a; background:#15383f }
+.metricsScroll,#conditions,#mapList { overflow-x:auto }
+.eight #conditions .condition { grid-template-columns:100px repeat(8,minmax(54px,1fr)); min-width:590px }
+.eight .grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
+.eight .legend { order:3; width:100%; display:grid; grid-template-columns:repeat(4,1fr) }
+.eight article div { grid-template-columns:repeat(4,1fr); row-gap:10px }
+.eight article strong:nth-child(5) { padding-left:0; border-left:0 }
+.eight .metricsScroll table { min-width:800px }
+.eight .metricsScroll th:first-child { width:20% }
+.eight #mapList .mapRow { grid-template-columns:106px 1fr repeat(8,72px); min-width:850px; gap:6px }
+@media(max-width:1340px) {
+  .eight .grid { grid-template-columns:1fr }
+  .eight #fleets { grid-template-columns:repeat(3,1fr) }
+  .eight #fleets .fleet { grid-template-columns:1fr }
+}
+@media(max-width:760px) {
+  .eight .legend { grid-template-columns:repeat(2,1fr) }
+  .eight #fleets { grid-template-columns:1fr }
+  .eight .timeScale { display:block }
+}
+@media(max-width:620px) {
+  .eight #kpis article div { grid-template-columns:1fr }
+  .eight #mapList .mapRow,.eight #conditions .condition,.eight .metricsScroll td,.eight .metricsScroll th { font-size:12px }
+  .eight #conditions .condition b { display:block }
+  .eight #conditions .condition>*:first-child,.eight #mapList .mapRow span:first-child,.eight .metricsScroll th:first-child { position:sticky; left:0; background:var(--panel); z-index:1 }
+  #overview { padding:10px }
+}
 .line.g { stroke-dasharray:8 4 }
 .track .f { margin-top:8px }
 .track .g { margin-top:-3px }

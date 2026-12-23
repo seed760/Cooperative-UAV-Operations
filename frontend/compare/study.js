@@ -1,16 +1,16 @@
 // 固定案例单独计时。画面只读取仿真逐步记录的观测结果，不根据线条猜测覆盖。
 (() => {
-  const {n, grid, dt, valid, runs:staticRuns, pauseRuns} = JSON.parse($("caseData").textContent);
+  const study = JSON.parse($("caseData").textContent);
+  const {runs:staticRuns, pauseRuns} = study;
+  let n, grid, dt, valid, side, cells, offsets, seed;
   let runs, keys, cards, first, latest, jumps, jump = null;
   const colors = ["#83ccff", "#ffa283", "#d4afff", "#71e4a9", "#ff86be",
     "#ffdb70", "#adaaff", "#51e4e1", "#e2f699"];
   const slider = $("studyTime"), layer = $("layer"), pilot = $("pilot");
-  const side = n * 5;
   const base = document.createElement("canvas");
-  base.width = base.height = n;
-  const map = base.getContext("2d"), cells = map.createImageData(n, n);
-  const offsets = valid.map(k => 4 * ((n - 1 - Math.floor(k / n)) * n + k % n));
-  const unseen = [81, 88, 109], seen = [30, 67, 85], added = [38, 133, 131];
+  const map = base.getContext("2d");
+  const color = v => versionColors[dataset.meta.versions.indexOf(v)];
+  const unseen = [81, 88, 109], remaining = [255, 141, 65], seen = [30, 67, 85], added = [38, 133, 131];
   const overlap = [255, 164, 87], revisit = [230, 134, 214];
   let tail = false, opening = false;
   staticRuns["v1.5.0"].tracks.forEach((_, i) => pilot.add(new Option(`${i} 号机`, i)));
@@ -19,47 +19,64 @@
     $("older").textContent = first + " 搜完";
     $("newer").textContent = latest + " 搜完";
     $("caseTimes").innerHTML = [[false,false],[false,true],[true,false],[true,true]].map(([smoke,pause]) => {
-    const [pair] = select({seed:2003, fleet:9, smoke, pause});
+    const [pair] = select({seed, fleet:9, smoke, pause});
     const a = pair.runs[first], b = pair.runs[latest];
     const title = `${smoke ? "加重" : "静态"} · ${pause ? "停机" : "不停机"}`;
-    const times = `<th scope="row">${title}</th><td class="${first==="v1.4.0"?"d":"e"}">${clock(a.tFull)}</td><td class="${latest==="v1.5.0"?"e":"f"}">${clock(b.tFull)}</td>`;
+    const times = `<th scope="row">${title}</th><td class="${color(first)}">${clock(a.tFull)}</td><td class="${color(latest)}">${clock(b.tFull)}</td>`;
     if (a.tFull === null || b.tFull === null) return `<tr>${times}<td colspan="3">未共同完成</td></tr>`;
     const early = b.t95 - a.t95, total = b.tFull - a.tFull;
     return `<tr>${times}${deltaCell(early)}${deltaCell(total - early)}${deltaCell(total)}</tr>`;
   }).join("");
   }
   function loadCase() {
-    const pause = $("scenario").value !== "static";
-    const legacy = $("scenario").value === "legacy";
-    first = legacy ? "v1.4.0" : "v1.5.0";
-    latest = legacy ? "v1.5.0" : "v1.6.0";
-    runs = pause ? {[first]:pauseRuns[first], [latest]:pauseRuns[latest]} : staticRuns;
+    const mode = $("scenario").value, cross = mode === "cross";
+    const pause = ["pause","legacy","latest"].includes(mode);
+    const scene = cross ? study.cross : study;
+    ({n, grid, dt, valid} = scene);
+    side = n * 5;
+    base.width = base.height = n;
+    cells = map.createImageData(n, n);
+    offsets = valid.map(k => 4 * ((n - 1 - Math.floor(k / n)) * n + k % n));
+    seed = cross ? 2004 : 2003;
+    const shape = cross ? "十字图" : "U 形图";
+    $("studyTitle").textContent = "航迹复盘 · " + shape;
+    $("studyScene").textContent = `种子 ${seed} · ${cross || pause ? "第 10 分钟加烟" : "静态烟雾"} · ${pause ? "停机核实" : "不停机"}`;
+    $("caseQuestion").textContent = `同一张${shape}，换个条件还会更快吗？`;
+    [first,latest] = mode === "legacy" ? ["v1.4.0","v1.5.0"] :
+      mode === "pause" ? ["v1.5.0","v1.6.0"] : ["v1.8.0","v1.9.0"];
+    const source = pause ? pauseRuns : scene.runs;
+    runs = mode === "static" ? staticRuns : {[first]:source[first], [latest]:source[latest]};
     updateTable();
     keys = Object.keys(runs);
-    $("tracks").classList.toggle("duo", pause);
+    $("tracks").classList.toggle("duo", keys.length === 2);
     $("tracks").innerHTML = keys.map(v => {
       const i = dataset.meta.versions.indexOf(v);
       return `<div class="caseRun">
-        <div class="caseHead"><strong class="${"abcdef"[i]}">${v}　${names[i]}</strong><b></b></div>
+        <div class="caseHead"><strong class="${color(v)}">${v}　${names[i]}</strong><b></b></div>
         <canvas width="${side}" height="${side}" role="img"></canvas>
         <div class="caseInfo"></div>
       </div>`;
     }).join("");
     cards = [...$("tracks").children];
     const a = runs[first], b = runs[latest], saved = a.full - b.full;
-    $("caseDelta").textContent = `本局 ${latest} 比 ${first} ${saved >= 0 ? "快" : "慢"} ${clock(Math.abs(saved))}。最后 5% 用时从 ${clock(a.full - a.t95)} 变为 ${clock(b.full - b.t95)}。`;
-    [...$("caseTimes").rows].forEach((row, i) => row.classList.toggle("active", i === (pause ? 3 : 0)));
-    jumps = [...b.relays, ...(b.exits || [])].sort((x,y)=>x.t_s-y.t_s);
+    $("caseDelta").textContent = `本局 ${latest} 比 ${first} ${saved === 0 ? "用时相同" : (saved > 0 ? "快 " : "慢 ") + Math.abs(saved) + " 秒"}。最后 5% 用时从 ${clock(a.full - a.t95)} 变为 ${clock(b.full - b.t95)}。`;
+    [...$("caseTimes").rows].forEach((row, i) => row.classList.toggle("active", i === (cross ? 2 : pause ? 3 : 0)));
+    jumps = [...(b.relays || []), ...(b.exits || [])].sort((x,y)=>x.t_s-y.t_s);
     opening = false;
     $("opening").hidden = $("scenario").value !== "pause";
     jump = null;
-    $("relays").innerHTML = `<span>${latest} · 跳到决策</span>` + jumps.map((e,i) => {
+    $("relays").innerHTML = cross ? [
+      [b.t95, latest+" 达到 95%"], [1360, "对比剩余格"], [b.full, latest+" 搜完"], [a.full, first+" 搜完"]
+    ].map(([t, label]) => `<button data-time="${t}">${clock(t)}　${label}</button>`).join("") :
+      (jumps.length ? `<span>${latest} · 跳到接力或出口调整</span>` : "") + jumps.map((e,i) => {
       if (e.old) return `<button class="exit" data-index="${i}">${clock(e.t_s)}　${e.uid} 号机改出口</button>`;
       const kind = e.kind === "partial" ? "拆分" : "整块";
       return `<button data-index="${i}">${clock(e.t_s)}　${e.from_uav_id} → ${e.to_uav_id} 号机 · ${kind} ${e.cells.length} 格</button>`;
     }).join("");
+    layer.value = "path";
+    pilot.value = "all";
     tail = false;
-    setRange();
+    setRange(cross ? 1360 : undefined);
   }
 
   function drawPath(ctx, track, uid, start, stop) {
@@ -186,23 +203,28 @@
     }
     const paths = layer.value === "path", again = layer.value === "reentered";
     const label = again ? "同机重访" : "跨机重叠";
-    const relay = !tail && paths && pilot.value === "all" &&
+    const relay = seed !== 2004 && !tail && paths && pilot.value === "all" &&
       (jump?.t_s === +slider.value ? jump : jumps.find(r => r.t_s === +slider.value));
     $("relayHint").textContent = relay?.old
       ? `${clock(relay.t_s)} · ${relay.uid} 号机负责的区域已覆盖 ${percent(100*relay.progress)}，黄色为剩下的 ${relay.cells.length} 格。橙色为原出口，绿色为新出口。局部评分预计改善 ${fmt(relay.gain)} 秒，${relay.hit === null ? "此后未再领任务" : relay.hit ? "下一次领到了预测区域" : "下一次未领到预测区域"}。全队实际用时见上方。`
       : relay
       ? `${clock(relay.t_s)} · ${relay.paused ? "停机交接" : "主动分担"}　${relay.from_uav_id} 号机将黄色的 ${relay.cells.length} 格交给 ${relay.to_uav_id} 号机。拖动时间轴看后续航迹。`
       : "";
+    if (seed === 2004 && !tail) {
+      const missing = keys.map(v => runs[v].first.filter(t => t < 0 || t > +slider.value).length);
+      $("relayHint").textContent = `${clock(+slider.value)}　待搜格数　${first} 还剩 ${missing[0]} 格　·　${latest} 还剩 ${missing[1]} 格`;
+    }
     pilot.disabled = !paths;
     $("studyClock").textContent = (tail ? "+" : "") + clock(+slider.value);
     $("studyHint").textContent = (paths
       ? "每种线色代表一架飞机，圆点表示尚未返航的飞机，含停机核实。选单机只过滤航迹，底图和统计始终按全队计算。"
       : `${again ? "粉" : "橙"}色表示${label}格，每格只记第一次发生的时刻。`) +
       (tail ? "各版从自己的 95% 时刻开始，青绿色是此后补上的格子，重叠和重访也只数此后首次发生的格子。"
-        : "灰色是未搜格，蓝色是已搜格。重叠或重访占比的分母为当时已覆盖格数。") +
+        : (seed === 2004 && paths ? "亮橙色" : "灰色") + "是未搜格，蓝色是已搜格。重叠或重访占比的分母为当时已覆盖格数。") +
       "各版搜完即定格。";
     for (const b of $("relays").querySelectorAll("button")) {
-      b.setAttribute("aria-pressed", jumps[+b.dataset.index] === relay);
+      b.setAttribute("aria-pressed", b.hasAttribute("data-time")
+        ? !tail && +b.dataset.time === +slider.value : jumps[+b.dataset.index] === relay);
     }
     keys.forEach((v, i) => {
       const run = runs[v], start = tail ? run.t95 : 0;
@@ -216,7 +238,7 @@
         marked += highlight;
         fresh += covered && t > start;
         const rgb = !paths && highlight ? (again ? revisit : overlap)
-          : !covered ? unseen : tail && t > start ? added : seen;
+          : !covered ? (seed === 2004 && paths && !tail ? remaining : unseen) : tail && t > start ? added : seen;
         cells.data.set(rgb, offsets[k]);
         cells.data[offsets[k] + 3] = 255;
       }
@@ -240,9 +262,9 @@
     });
   }
 
-  function setRange() {
+  function setRange(at) {
     slider.max = Math.max(...Object.values(runs).map(r => r.full - (tail ? r.t95 : 0)));
-    slider.value = slider.max;
+    slider.value = at ?? slider.max;
     $("tailOnly").setAttribute("aria-pressed", tail);
     paint();
   }
@@ -250,7 +272,25 @@
   $("opening").onclick = () => { opening = !opening; paint(); };
   slider.oninput = layer.onchange = pilot.onchange = paint;
   $("scenario").onchange = loadCase;
+  $("demo").onclick = () => {
+    $("compare").value = "78";
+    $("seed").value = 2004;
+    $("fleet").value = 9;
+    $("pause").value = 0;
+    $("smoke").value = 1;
+    $("minutes").value = 70;
+    chooseMetric("tail");
+    render();
+    $("scenario").value = "cross";
+    loadCase();
+    $("study").scrollIntoView();
+  };
   $("relays").onclick = e => {
+    if (e.target.hasAttribute("data-time")) {
+      tail = false;
+      setRange(+e.target.dataset.time);
+      return;
+    }
     if (!e.target.hasAttribute("data-index")) return;
     opening = false;
     jump = jumps[+e.target.dataset.index];
