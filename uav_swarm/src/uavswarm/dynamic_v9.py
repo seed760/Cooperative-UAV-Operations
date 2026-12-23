@@ -135,12 +135,15 @@ class DynamicV9Scheduler(DynamicV8Scheduler):
                         or not self._safe(Start(u, (u.x,u.y)), plan.seconds, plan.path[-1][:2])):
                     raise ValueError("接力路线或返航余量失效")
 
+    def _choose_batch(self, sim, eta, offers):
+        return select_batch(eta, offers)
+
     def _dispatch_batch(self, sim, helpers, people):
         eta = {uid: self._forecast(u).delay + float(self.pause_field[
             list(self.tasks[self.active_task[uid]].cells)].sum()) for uid,u in people.items()}
         offers = self._options(sim, eta, helpers)
         eta.update({u.uid: 0. for u in helpers})
-        group, single, team = select_batch(eta, offers)
+        group, single, team = self._choose_batch(sim, eta, offers)
         self._validate_batch(sim, group)
         self.stats["batch_rounds"] += 1
         if group:
