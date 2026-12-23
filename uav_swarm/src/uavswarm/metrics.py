@@ -58,7 +58,7 @@ def summarize(sim):
         "series_cw": [float(x) for x in cw],
         "series_conf": [float(x) for x in conf],
     }
-    if sim.policy_name in ("dynamic", "dynamic_v2", "dynamic_v3", "dynamic_v4", "dynamic_v5", "dynamic_v6", "dynamic_v8"):
+    if sim.policy_name in ("dynamic", "dynamic_v2", "dynamic_v3", "dynamic_v4", "dynamic_v5", "dynamic_v6", "dynamic_v8", "dynamic_v9"):
         sched = getattr(sim, "scheduler", None)
         if sched is not None:
             raw_target = float(sched.raw_coverage_target)
@@ -78,7 +78,7 @@ def summarize(sim):
             "completion_status": completion_status,
             "run_end_t": round(float(sim.t), 3),
         })
-        if sim.policy_name in ("dynamic_v2", "dynamic_v3", "dynamic_v4", "dynamic_v5", "dynamic_v6", "dynamic_v8") and sched is not None:
+        if sim.policy_name in ("dynamic_v2", "dynamic_v3", "dynamic_v4", "dynamic_v5", "dynamic_v6", "dynamic_v8", "dynamic_v9") and sched is not None:
             if hasattr(sched, "visit_metrics"):
                 out.update(sched.visit_metrics())
             out["match_solves"] = int(

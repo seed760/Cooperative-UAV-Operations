@@ -195,3 +195,15 @@ python -B run_v18_comparison.py --workers 5
 python -B export_v18_case.py
 python -B ../frontend/joint/build.py
 ```
+
+## 动态协同搜索 v1.9.0（多机联合接力与动态收尾）
+
+双击[离线对比与全队回放](../frontend/finish.html)，可以在原 192 组和新种子 64 组之间切换。十字图比较两个版本，哑铃图单独检查同一轮第二笔接力的效果。[学习报告](../docs/17_多机联合接力与动态收尾.md)给出实验分组、算法细节、退步案例与复现方法。
+
+策略名为 `dynamic_v9`。[配置文件](configs/exp13_dynamic_v9.yaml)的 `finish.batch` 与 `finish.lab` 分别控制联合接力与收尾复核。在本目录用项目虚拟环境依次运行下列命令可以重建[实验 13 数据](experiments/exp13_finish/)和页面。
+
+```text
+python -B run_v19_comparison.py --workers 7
+python -B export_v19_cases.py
+python -B ../frontend/finish/build.py
+```

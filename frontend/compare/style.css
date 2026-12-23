@@ -263,6 +263,7 @@ footer { font-size:12px; padding:19px 0 27px }
   footer { font-size:11px }
 }
 @media(max-width:375px) {
+  .top nav { font-size:11px; gap:5px }
   .panel,article.panel { padding:10px }
   article strong { font-size:15px }
   .top strong { font-size:13px }

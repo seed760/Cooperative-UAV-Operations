@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>协同收尾 · v1.9.0</title><link rel="icon" href="data:,">
+<style>
+{{css}}
+header nav{gap:16px}
+#filters{gap:8px}
+#filters select{padding:6px 8px}
+#summary td,#summary th{padding:10px 9px}
+#summary td:first-child,#summary th:first-child{position:sticky;left:0;background:#172535}
+#summary .best td:first-child{background:#132f35}
+#summary .best td:nth-child(4){color:inherit}
+#scores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+#scores div{border:1px solid var(--edge);background:var(--card);border-radius:10px;padding:12px 15px;color:var(--dim)}
+#scores b{display:block;color:var(--fg);font-size:24px}
+#scores div:first-child b,#insight{color:var(--mint)}
+#clock{white-space:nowrap;min-width:64px;text-align:center}
+article{min-width:0}
+article canvas{aspect-ratio:1.77}
+article b{font-size:17px}
+article .status{color:var(--dim)}
+.planes{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;margin-top:10px}
+.planes div{background:#0b1624;border-radius:4px;text-align:center;padding:5px 0;color:#adc0d8;font-size:12px}
+.planes strong{font-size:14px;display:block}
+.planes .busy{background:#133532;color:#74eaca}
+.planes .check{background:#36283d;color:#ddb2ff}
+.planes .home{color:#93aed5}
+.planes .move{outline:1px solid var(--amber)}
+#explain{margin-bottom:12px}
+#note{margin-top:7px}
+#bars{display:flex;gap:1px;height:110px;margin:12px 0;background:linear-gradient(transparent 49.5%,var(--edge) 49.5%,var(--edge) 50.5%,transparent 50.5%)}
+#bars button{width:100%;position:relative;padding:0;border:0;background:none}
+#bars button[aria-pressed=true],#bars button:focus-visible,#bars button:hover{background:#ffffff16;outline:1px solid var(--fg)}
+#bars i{position:absolute;left:0;right:0;min-height:1px;border-radius:2px}
+#tip{color:var(--fg);font-size:15px}
+#time{min-width:70px}
+@media(max-width:760px){#scores{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#scores div{padding:8px;font-size:13px}#scores b{font-size:18px}header nav{gap:8px}header b{display:none}header .line nav{margin:auto}article .status{font-size:12px}article b{font-size:15px}.planes strong{font-size:12px}.planes div{font-size:11px}.planes{gap:2px}#bars{gap:0}#filters{gap:5px}#filters select{padding:5px 3px;font-size:12px}article canvas{aspect-ratio:1.5}.player{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#time{grid-column:1/-1}#play{width:100%}#clock{font-size:13px}#last,#speed{grid-column:span 2}}
+</style>
+</head>
+<body>
+<header><div class="wrap line"><b>协同搜救</b><nav><a href="index.html">算法对比</a><a href="fill_lab.html">单区实验</a><a href="joint.html">联合改派</a><span>协同收尾</span></nav><small>EXP 13　 /　 v1.9.0</small></div></header>
+<main class="wrap">
+<div class="title line"><div><h1>最后 5% 如何收尾</h1><p>四组配对实验 · 全图搜完与正常返航分别计时</p></div>
+<div class="line" id="filters">
+<select id="sample" aria-label="样本"><option value="old">原 16 图 · 192 组</option><option value="new">新 16 图 · 64 组</option></select>
+<select id="fleet" aria-label="机数"><option value="">全部架数</option><option value="6">6 架</option><option value="9">9 架</option><option value="12">12 架</option></select>
+<select id="smoke" aria-label="烟雾"><option value="">全部烟雾</option><option value="0">静态烟雾</option><option value="1">定时加烟</option></select>
+<select id="pause" aria-label="停机"><option value="">全部核实条件</option><option value="0">不停机</option><option value="1">核实停机</option></select>
+</div></div>
+<div id="scores"></div>
+<div class="line sub"><h2 id="scene">全队回放</h2><select id="example" aria-label="回放案例"><option value="0">十字图 2004 · 9 架 · 加烟 · 不停机</option><option value="1">哑铃图 2005 · 9 架 · 加烟 · 核实停机</option></select></div>
+<p id="explain"></p>
+<div class="panels">
+<article><div class="line"><b></b><span class="status"></span></div><canvas role="img" aria-label="对照组全队轨迹"></canvas><div class="line live"></div><div class="planes"></div></article>
+<article><div class="line"><b></b><span class="status"></span></div><canvas role="img" aria-label="v1.9 全队轨迹"></canvas><div class="line live"></div><div class="planes"></div></article>
+</div>
+<div class="line player"><button id="play">▶ 播放</button><button id="start">开头</button><button id="focus">关键帧</button><input id="time" type="range" aria-label="回放时间"><output id="clock"></output><select id="speed" aria-label="播放速度"><option>4×</option><option selected>12×</option><option>24×</option></select><button id="last">看返航</button></div>
+<div class="legend line"><span style="color:#ffbd70">■ 待搜格</span><span style="color:#68eaca">● 搜索</span><span style="color:#d1a4f5">● 核实或广播</span><span style="color:#93aed5">● 返航</span><span>机号下方为剩余任务格数 · 显示近 40 秒航迹</span></div>
+<div class="take"><strong id="insight"></strong><p id="note"></p></div>
+<div class="line sub"><h2>四组对照</h2><span id="count"></span></div>
+<p>接力组在覆盖 85% 后联合安排空闲机。收尾组在 95% 与 98% 时重审相邻边界和路线。v1.9 两项全开。</p>
+<div id="summary" class="scroll"></div>
+<div class="line sub"><h2>每局比 v1.8 早搜完多久</h2><select id="target" aria-label="对比策略"><option value="full">v1.9.0</option><option value="batch">仅接力</option><option value="lab">仅收尾</option></select></div>
+<p>绿色向上为更快，橙色向下为更慢。按地图编号排列，点击柱子看该局差值。</p>
+<div id="bars"></div>
+<div class="line"><button id="worst">退步最多</button><button id="best">节省最多</button><span id="tip"></span></div>
+<details open><summary>怎么读这组数据</summary>
+<p>筛选作用于顶部汇总、四组对照与柱状图。回放单独选择。新图与原图使用相同的 16 类地形，随机种子不同。新图只跑 9 架。四组共用输入、烟雾与核实规则，每机 500 Wh，限时 70 分钟，关闭随机坠机。</p>
+<p>全图搜完要求观测全部有效格。收尾耗时从首次达到 95% 算到全图搜完。搜索架数为该区间内有任务且处于搜索状态的逐步均值。首返剩余指第一架提前返航时全图还没搜到的格数，无提前返航记 0。无新增里程只算未看到新格的搜索步。跨机重叠与同机重访都除以当局已覆盖格数。</p>
+<p>双笔指同轮提交两笔互不冲突的接力。预计多省的时间按双笔方案与同轮最佳单笔的预计最晚完工时间之差累计，实际收益需另跑干预分支。表内耗时与次数均为每局均值。缺失时间不进入均值。</p></details>
+</main>
+<script type="application/json" id="data">{{data}}</script>
+<script>{{js}}</script></body></html>
