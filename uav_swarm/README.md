@@ -183,3 +183,15 @@ python -B -m unittest discover -s tests
 配置文件为 `configs/exp10_dynamic_v6.yaml`。在 `planning` 中逐项控制 `adaptive`、`late_exit`、`estimate_pauses` 与 `separate_priority`。关闭全部四项恢复 v1.5 行为。单局导出使用 `python -B export_replay.py --override configs/exp10_dynamic_v6.yaml --policy dynamic_v6 --seed 2003 --shape 3 --out ../cache/tmp/replay16.json`，沿用平台默认环境。实验 10 另设 500 Wh、70 分钟、无坠机。
 
 实验数据保存在 [exp10_paired](experiments/exp10_paired/) 中。可导入离线回放页的是 `export_replay.py` 的 Replay v1 文件。决策样本 `decisions_2003.json` 供分析候选和执行后果使用，轨迹复盘数据由对比页自动打包。
+
+## 动态协同搜索 v1.8.0（双机联合改派与路径优化）
+
+双击[离线实验页](../frontend/joint.html)查看 192 组四策略对照。回放可在 U 形图和十字图之间切换，左右只相差一次改派决定。[学习报告](../docs/16_双机联合改派与路径优化.md)解释单区试飞、双机重划、停机分组、局部提速却延迟全图完成的反例和复现方法。
+
+策略名为 `dynamic_v8`。[配置](configs/exp12_dynamic_v8.yaml)的 `joint.routes` 控制单区路线精算与出口限制，`joint.repartition` 控制双机重划。从本目录用项目虚拟环境运行以下命令可重建[实验 12 数据](experiments/exp12_joint/)和网页。
+
+```text
+python -B run_v18_comparison.py --workers 5
+python -B export_v18_case.py
+python -B ../frontend/joint/build.py
+```

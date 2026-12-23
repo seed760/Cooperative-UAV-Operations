@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>双机联合改派 · 协同搜救</title>
+<link rel="icon" href="data:,">
+<style>
+{{base}}
+header nav{gap:18px}
+#scores{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+#scores div{background:#121d2b;border:1px solid var(--edge);border-radius:10px;padding:12px 16px;color:var(--dim)}
+#scores b{display:block;font-size:24px;color:var(--fg)}
+#scores div:first-child b,.green{color:var(--mint)}
+#scores small{letter-spacing:0;font-size:12px}
+article b{font-size:17px}
+article canvas{aspect-ratio:1.85}
+#legend span:first-child{color:#67c4ff}
+#legend span:nth-child(2){color:#67ebbd}
+#legend span:nth-child(3){color:#ffc479}
+#legend span:last-child{color:var(--dim)}
+select{padding:5px 8px}
+#controls{gap:7px}
+#time{min-width:80px}
+#bars{display:flex;height:128px;position:relative;align-items:center;gap:1px;margin:12px 0;background:linear-gradient(transparent 49.5%,var(--edge) 49.5%,var(--edge) 50.5%,transparent 50.5%);border-radius:6px}
+#bars button{width:100%;height:100%;border:0;background:none;position:relative;padding:0}
+#bars button i{position:absolute;left:0;right:0;min-height:1px;border-radius:2px}
+#bars button:hover,#bars button:focus-visible,#bars button[aria-pressed=true]{outline:1px solid #fff;background:#c6eeff14}
+#summary .best td:nth-child(4){color:inherit}
+#summary .best td:nth-child(2){color:var(--mint)}
+#note{min-height:2em}
+#caseInfo{font-size:14px}
+#clock{white-space:nowrap;min-width:44px;text-align:center}
+#summary td,#summary th{padding:10px 7px}
+#summary td:first-child,#summary th:first-child{position:sticky;left:0;background:#172535}
+#summary .best td:first-child{background:#132f35}
+@media(max-width:450px){.player{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#time{grid-column:1/-1}#play{width:100%}#speed{grid-column:1/3}#last{grid-column:3/5}}
+#headline{font-weight:600}
+@media(max-width:760px){#scores{grid-template-columns:repeat(2,minmax(0,1fr))}#scores div{padding:9px}#scores b{font-size:19px}header nav{gap:8px}#controls{font-size:13px}#scores small{font-size:11px}#legend{gap:8px}#bars{gap:0}article canvas{aspect-ratio:1.5}}
+</style>
+</head>
+<body>
+<header><div class="wrap line"><b>协同搜救</b><nav><a href="index.html">算法对比</a><a href="fill_lab.html">单区实验</a><span>联合改派</span></nav><small>EXP 12　 /　 v1.8.0</small></div></header>
+<main class="wrap">
+<div class="line title"><div><h1>双机联合改派</h1><p>16 张地图 · 192 组同场景配对 · 4 种策略</p></div>
+<div class="line" id="controls">
+<select id="fleet" aria-label="机群规模"><option value="">全部规模</option><option value="6">6 架</option><option value="9">9 架</option><option value="12">12 架</option></select>
+<select id="smokeFilter" aria-label="烟雾"><option value="">全部烟雾</option><option value="0">静态烟雾</option><option value="1">定时加烟</option></select>
+<select id="verify" aria-label="核实"><option value="">全部核实条件</option><option value="0">不停机</option><option value="1">核实停机</option></select>
+</div></div>
+<div id="scores"></div>
+<div class="line sub"><h2 id="scene"></h2><select id="example" aria-label="干预案例"><option value="0">U 形图 2003 · 9 架 · 加烟 · 停机</option><option value="1">十字图 2004 · 9 架 · 加烟 · 不停机</option></select></div>
+<p id="caseInfo"></p>
+<div class="panels" style="margin-top:12px">
+<article><div class="line"><b>跳过这一次改派</b><span id="aTitle"></span></div><canvas aria-label="跳过改派的任务边界和实际轨迹" role="img"></canvas><div class="line live"></div></article>
+<article><div class="line"><b>执行联合改派</b><span id="bTitle"></span></div><canvas aria-label="执行改派的任务边界和实际轨迹" role="img"></canvas><div class="line live"></div></article>
+</div>
+<div class="line player"><button id="play">▶ 播放</button><button id="start">改派前</button><button id="decision">看改派</button>
+<input id="time" type="range" aria-label="仿真秒数"><output id="clock"></output><select id="speed" aria-label="播放倍速"><option>2×</option><option selected>10×</option><option>20×</option></select>
+<button id="last">看结尾</button></div>
+<div class="line legend" id="legend"><span id="firstId"></span><span id="secondId"></span><span>▨ 变更归属</span><span>亮格待搜，暗格已覆盖</span></div>
+<div class="take"><strong id="headline"></strong><p id="detail"></p></div>
+<div class="line sub"><h2>四组实验</h2><span id="count"></span></div>
+<p>路线组启用单区选路和出口复议限制。分区组允许两架有任务的飞机重新划界。完整版同时启用两项。</p>
+<div class="scroll" id="summary"></div>
+<div class="line sub"><h2>同一场景能省多少秒</h2><select id="target" aria-label="对比对象"><option value="full">完整版</option><option value="route">仅路线</option><option value="joint">仅分区</option></select></div>
+<p>每根柱子代表一个配对场景，按地图编号排列。绿色向上为提前搜完，橙色向下为更慢，紫色为未搜完。点柱子看单局数据。</p>
+<div id="bars"></div><div class="line"><button id="worst">最慢一组</button><button id="best">最快一组</button><span id="note"></span></div>
+<details open><summary>统计口径与实验边界</summary>
+<p>筛选作用于顶部汇总、四组实验和柱状图。切换对比对象同步更新顶部汇总。完成要求所有有效格被实际观测。搜完与全员正常返航分别计时，缺失时间不参与均值。10 分钟重点覆盖统计先验最高的 5% 有效格。跨机重叠和同机重访的分母都是当局已覆盖格数。里程标准差按当局派出飞机的飞行里程计算。</p>
+<p>改派次数只计两架均有任务时的成功调整。新增计算时间累计单区试飞和联合搜索的实际耗时，受并行负载影响。每个场景使用 500 Wh、70 分钟时限，关闭随机坠机，地图、初始条件、核实开关和烟雾在四组间配对。</p>
+</details>
+</main>
+<script type="application/json" id="data">{{data}}</script>
+<script>{{js}}</script>
+</body>
+</html>

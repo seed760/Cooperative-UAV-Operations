@@ -241,7 +241,7 @@ class Flight:
         return self.track[-1][:2]
 
 
-def fly(z, path, method="trial"):
+def fly(z, path, method="trial", cleanup_points=None):
     """固定起始状态，复用原飞控。只在移动后的仿真步观测，不计出发点。"""
     u = UAV(0, z.start, z.cfg, None, verify=False)
     u.heading, u.v = z.heading, z.speed
@@ -272,6 +272,8 @@ def fly(z, path, method="trial"):
     while left:
         remain = np.flatnonzero(first == 0)
         idx = remain[np.argmin((x[remain]-u.x)**2+(y[remain]-u.y)**2)]
+        if cleanup_points is not None:
+            cleanup_points.append(Observation(*z.xy[idx],(int(z.cells[idx]),)))
         while first[idx] == 0:
             step(z.xy[idx])
     return Flight(method,path,track,first,u.distance,(len(track)-1)*z.dt,

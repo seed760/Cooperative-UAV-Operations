@@ -31,6 +31,7 @@ POLICY_LABEL = {
     "dynamic_v4": "动态协同 v1.4.0",
     "dynamic_v5": "动态协同 v1.5.0",
     "dynamic_v6": "动态协同 v1.6.0",
+    "dynamic_v8": "动态协同 v1.8.0",
 }
 SMOKE_LEVELS = [0.02, 0.05, 0.10, 0.16, 0.25]
 SMOKE_COLORS = ["#cfcfcf", "#b0b0b0", "#8a8a8a", "#5f5f5f"]
