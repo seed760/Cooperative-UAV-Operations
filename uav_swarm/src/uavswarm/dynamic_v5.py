@@ -210,6 +210,9 @@ class DynamicV5Scheduler(DynamicV4Scheduler):
                     if help_plan is None:
                         continue
                     after = max(floor, help_plan.seconds, keep_plan.seconds if keep_plan else 0.)
+                    observer = getattr(self, "_observe_transfer", None)
+                    if observer is not None:
+                        observer(task, h, take, keep_plan, baseline, after, floor)
                     if after + self.min_gain >= baseline:
                         continue
                     choice = Transfer(task.seq, h.uid, tuple(take.tolist()),
@@ -227,7 +230,7 @@ class DynamicV5Scheduler(DynamicV4Scheduler):
             raise RuntimeError("接力提交前任务归属发生变化")
         if transfer.keep_plan is None:
             kind = "full"
-            self._release_owned_task(task, sim, "v5:full")
+            self._release_owned_task(task, sim, self.name.removeprefix("dynamic_") + ":full")
             new = task
         else:
             kind = "partial"
@@ -238,7 +241,7 @@ class DynamicV5Scheduler(DynamicV4Scheduler):
             self._activate(original, task.seq, transfer.keep_plan)
         info = f"projected={transfer.before:.1f}s->{transfer.after:.1f}s"
         if not self._assign_task(new, helper, sim, from_uid=original.uid,
-                                 kind="handoff", reason="v5:" + kind, info=info):
+                                 kind="handoff", reason=self.name.removeprefix("dynamic_") + ":" + kind, info=info):
             raise RuntimeError("接力任务为空")
         self._activate(helper, new.seq, transfer.help_plan)
         self.stats[kind + "_handoffs"] += 1

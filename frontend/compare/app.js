@@ -3,17 +3,17 @@ const $ = id => document.getElementById(id);
 const dataset = JSON.parse($("dataset").textContent);
 const {select, point} = comparison(dataset);
 let versions, classes, stats, curve;
-const names = ["逐机分配", "全队匹配", "联合选路", "自适应扫掠", "动态接力"];
+const names = ["逐机分配", "全队匹配", "联合选路", "自适应扫掠", "动态接力", "按工作量分区", "v1.5 固定分区"];
 function chooseVersions() {
   const ids = [...$("compare").value].map(Number);
   versions = ids.map(i => dataset.meta.versions[i]);
-  classes = ids.map(i => "abcde"[i]);
+  classes = ids.map(i => "abcdefg"[i]);
   ({stats, curve} = comparison(dataset, versions));
   $("legend").innerHTML = ids.map((i,k) =>
     `<span class="${classes[k]}">${versions[k]} <em>${names[i]}</em></span>`).join("");
   document.documentElement.style.setProperty("--count", versions.length);
   document.body.classList.toggle("four", versions.length >= 4);
-  document.body.classList.toggle("five", versions.length === 5);
+  document.body.classList.toggle("five", versions.length >= 5);
 }
 const shapes = ["矩形", "L 形", "T 形", "U 形", "十字", "哑铃", "楔形", "星形",
   "靴形", "海岸", "峡谷", "双叶", "C 形", "箭头", "不规则", "矩形 II"];
@@ -236,7 +236,7 @@ $("plot").onkeydown = e => {
   }
 };
 $("reset").onclick = () => {
-  for (const [id, value] of Object.entries({compare:"34",fleet:9,seed:0,pause:1,smoke:1,minutes:70,target:"home",factor:"full"})) $(id).value = value;
+  for (const [id, value] of Object.entries({compare:"45",fleet:9,seed:0,pause:1,smoke:1,minutes:70,target:"home",factor:"full"})) $(id).value = value;
   chooseMetric("raw");
   render();
 };

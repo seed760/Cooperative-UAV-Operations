@@ -82,6 +82,9 @@ class DynamicV4Scheduler(DynamicV3Scheduler):
             hints.extend(self._entry_hints(path_cache[int(k)]))
         return hints or [tuple(centers[area_index])]
 
+    def _edge_plan(self, start, ids, paths, hints, priority):
+        return self._plan(start, paths, hints, priority)
+
     def _replan_idle(self, sim, trigger, exclude=(), uavs=None,
                      include_new=True):
         """v3 匹配流程，区别是把下一批路线入口纳入出口代价。"""
@@ -114,8 +117,7 @@ class DynamicV4Scheduler(DynamicV3Scheduler):
             ids, task = areas[area]
             hints = self._next_hints(area, centers, path_cache)
             for i, start in enumerate(starts):
-                plan = self._plan(start, path_cache[area], hints,
-                                  priority[area])
+                plan = self._edge_plan(start, ids, path_cache[area], hints, priority[area])
                 if plan is not None:
                     plans[i, j] = plan
                     costs[i, j] = plan.cost
@@ -129,6 +131,9 @@ class DynamicV4Scheduler(DynamicV3Scheduler):
         self.stats["match_solves"] += 1
         self.stats["candidate_regions"] += len(indices)
         self.stats["forecast_matches"] += sum(i >= len(idle) for i, _, _ in pairs)
+        observer = getattr(self, "_observe_match", None)
+        if observer is not None:
+            observer(sim, trigger, idle, indices, areas, plans, actual, final_batch)
         matched = []
         for i, j in actual:
             u, plan = idle[i].uav, plans[i, j]

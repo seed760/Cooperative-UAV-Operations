@@ -1,0 +1,44 @@
+experiment:
+  name: exp10_dynamic_v6
+  output_dir: experiments/exp10_dynamic_v6
+
+dynamic_v6:
+  verify_pause: true
+  completion:
+    raw_coverage_target: 1.0
+  survey:
+    tile_cells: 16
+    sparse_cells: 36
+    choose_direction: true
+    adaptive_sweep: true
+    lookahead_s: 45
+    exit_weight: 0.45
+    repeat_weight: 0.35
+    priority_bonus_s: 180
+  coordination:
+    share_work: true
+    pause_decision: true
+    next_area: true
+    min_gain_s: 12
+    cooldown_s: 24
+    min_part_cells: 6
+    broadcast_probability: 0.5
+  return:
+    reserve_battery_frac: 0.10
+    return_safety_factor: 1.20
+    service_safety_factor: 1.15
+  smoke_changes: []
+  planning:
+    adaptive: true
+    late_exit: true
+    estimate_pauses: true
+    separate_priority: true
+    unit_cells: 8
+    window_units: 3
+    target_s: 240
+    tail_target_s: 95
+    review_at: 0.70
+    exit_gain_s: 6
+    expected_points: 20
+    pause_cost_s: 36
+    record: false

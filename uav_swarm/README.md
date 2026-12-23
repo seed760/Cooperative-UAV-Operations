@@ -162,3 +162,22 @@ python -B -m unittest discover -s tests
 ```
 
 通用单局命令使用 `--policy dynamic_v5 --override configs/exp09_dynamic_v5.yaml`。单局沿用平台默认电量、时限和故障设置，复现实验 09 的 500 Wh、70 分钟、无坠机条件请使用上面的实验脚本。
+
+## 动态协同搜索 v1.6.0（按工作量分区与延迟出口）
+
+用浏览器打开 [离线对比页](../frontend/index.html)，默认比较 v1.5 与 v1.6。U 形图的「看开局分工」能逐机查看工作量估计，点具体时刻可查看出口或接力。详见[学习报告](../docs/14_从按面积分区到按工作量分区.md)。
+
+从本目录使用项目虚拟环境执行以下命令。前两条刷新实验 10 主结果与独立消融数据，完整主实验还会生成固定 480 米对照、两份 U 形回放和一份决策样本。使用 `--out` 可另存结果。第三条演示如何单独导出一个种子的决策记录。
+
+```text
+python -B run_v16_comparison.py --workers 8
+python -B run_v16_comparison.py --workers 8 --ablate
+python -B run_v16_comparison.py --trace 2004 --out ../cache/tmp/v16
+python -B ../frontend/compare/build.py
+node ../frontend/compare/test.cjs
+python -B -m unittest discover -s tests
+```
+
+配置文件为 `configs/exp10_dynamic_v6.yaml`。在 `planning` 中逐项控制 `adaptive`、`late_exit`、`estimate_pauses` 与 `separate_priority`。关闭全部四项恢复 v1.5 行为。单局导出使用 `python -B export_replay.py --override configs/exp10_dynamic_v6.yaml --policy dynamic_v6 --seed 2003 --shape 3 --out ../cache/tmp/replay16.json`，沿用平台默认环境。实验 10 另设 500 Wh、70 分钟、无坠机。
+
+实验数据保存在 [exp10_paired](experiments/exp10_paired/) 中。可导入离线回放页的是 `export_replay.py` 的 Replay v1 文件。决策样本 `decisions_2003.json` 供分析候选和执行后果使用，轨迹复盘数据由对比页自动打包。

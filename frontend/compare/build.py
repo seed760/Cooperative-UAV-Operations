@@ -5,6 +5,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DATA = HERE.parents[1] / "uav_swarm/experiments/exp07_paired/runs.json"
 V15_FOLDER = DATA.parent.parent / "exp09_paired"
+V16_FOLDER = DATA.parent.parent / "exp10_paired"
 
 
 def add_version(dataset, study, folder, number):
@@ -40,17 +41,39 @@ def build():
     study = json.loads(DATA.with_name("u2003.json").read_bytes())
     add_version(dataset, study, DATA.parent, 4)
     add_version(dataset, study, V15_FOLDER, 5)
+    add_version(dataset, study, V16_FOLDER, 6)
+    fixed = json.loads((V16_FOLDER / "runs_fixed.json").read_bytes())
+    if fixed["version"] != "480m" or len(fixed["pairs"]) != len(dataset["pairs"]):
+        raise ValueError("固定 480 米对照缺失")
+    for p, row in zip(dataset["pairs"], fixed["pairs"]):
+        if {k:v for k,v in p.items() if k != "runs"} != {k:v for k,v in row.items() if k != "result"}:
+            raise ValueError("固定分区与主样本不一致")
+        p["runs"]["480m"] = row["result"]
+    dataset["meta"]["versions"].append("480m")
     pause = json.loads((V15_FOLDER / "u2003_pause.json").read_bytes())
     pair, = (p for p in dataset["pairs"] if p["seed"] == 2003 and p["fleet"] == 9
              and p["smoke"] and p["pause"])
     if pause["digest"] != pair["digest"] or any(
             pause[k] != study[k] for k in ("n", "grid", "dt", "valid")):
         raise ValueError("加烟停机航迹的场景或网格不一致")
+    late = json.loads((V16_FOLDER / "u2003_pause.json").read_bytes())
+    if late["version"] != "v1.6.0" or any(late[k] != pause[k] for k in ("digest","n","grid","dt","valid")):
+        raise ValueError("v1.6 加烟停机回放与前版场景不一致")
+    pause["runs"]["v1.6.0"] = late["run"]
     for version, run in pause["runs"].items():
-        if run["full"] != pair["runs"][version]["tFull"]:
+        result = pair["runs"][version]
+        if (run["full"], run["t95"]) != (result["tFull"], result["t95"]):
             raise ValueError(f"{version} 加烟停机回放与主实验不一致")
     study["pauseRuns"] = pause["runs"]
     ablation = json.loads((V15_FOLDER / "ablation.json").read_bytes())
+    experiments = json.loads((V16_FOLDER / "ablation.json").read_bytes())
+    if experiments["version"] != "v1.6.0" or len(experiments["pairs"]) != 32:
+        raise ValueError("实验 10 的独立样本不完整")
+    for p, row in zip(ablation["pairs"], experiments["pairs"]):
+        if ({k:v for k,v in p.items() if k != "runs"} !=
+                {k:v for k,v in row.items() if k not in ("runs","home")}
+                or p["runs"]["v1.5.0"] != row["runs"]["off"]):
+            raise ValueError("实验 10 的消融与原有场景不匹配")
     data = json.dumps(dataset, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     html = (HERE / "template.html").read_text(encoding="utf-8")
     for name in ("style.css", "metrics.js", "app.js", "study.js"):
@@ -58,6 +81,9 @@ def build():
     html = html.replace("{{study}}", json.dumps(study, separators=(",", ":")).replace("<", r"\u003c"))
     html = html.replace("{{ablation}}", json.dumps(
         [p["runs"] for p in ablation["pairs"]], separators=(",", ":")).replace("<", r"\u003c"))
+    html = html.replace("{{v6cases}}", json.dumps(
+        [dict(pause=p["pause"], **p["runs"]) for p in experiments["pairs"]],
+        separators=(",", ":"), allow_nan=False))
     # 独立的消融表只用全覆盖时刻，不重复内嵌所有轨迹采样。
     holdout = json.loads(DATA.with_name("holdout.json").read_bytes())
     cases = [

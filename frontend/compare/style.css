@@ -25,15 +25,22 @@ h1 { font-size:26px; letter-spacing:.04em; font-weight:650 }
 .c { color:var(--c) }
 .d { color:#87ceff }
 .e { color:#f19ed2 }
+.f { color:#81edb0 }
+.g { color:#ecd17e }
+.line.g { stroke-dasharray:8 4 }
+.track .f { margin-top:8px }
+.track .g { margin-top:-3px }
 .track .e { margin-top:-9px }
 .line.d { stroke-dasharray:6 3 1 3 }
 .legend .d::before { border-top-style:dashed }
 .five .grid { grid-template-columns:minmax(0,1.4fr) minmax(465px,1fr) }
-.five .mapRow { grid-template-columns:115px 1fr repeat(5,80px); gap:8px }
+.five .mapRow { grid-template-columns:115px 1fr repeat(var(--count),minmax(64px,80px)); gap:8px }
 #caseTimes .active { background:#21364a }
 #relays { display:flex; flex-wrap:wrap; gap:6px; align-items:center; color:var(--muted); font-size:12px }
 #relays:not(:empty) { margin-top:12px }
 #relays button { font-size:12px }
+#relays .exit { color:#a7e9ce }
+#relays .exit[aria-pressed=true] { color:#96ffcc; border-color:#65d2a5; background:#10342e }
 #relays button[aria-pressed=true] { border-color:#f19ed2; color:#f19ed2 }
 #relayHint:not(:empty) { color:#ffde75; margin-bottom:10px; font-size:13px }
 .intro { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; margin:0 0 14px; font-size:13px; color:var(--muted) }
@@ -134,7 +141,9 @@ button.mapRow:hover,button.mapRow[aria-pressed=true] { background:#21364a }
 .studyTools output { width:56px; color:var(--c); text-align:right; font-weight:600 }
 .studyTools select:disabled { opacity:.5; cursor:default }
 #tailOnly[aria-pressed=true] { background:#413022; border-color:#956944; color:var(--c) }
-#tracks { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px }
+#opening[aria-pressed=true] { background:#133733; border-color:#51c6ab; color:var(--b) }
+.studyTools :disabled { opacity:.45; cursor:default }
+#tracks { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px }
 #tracks.duo { grid-template-columns:repeat(2,minmax(0,1fr)); max-width:1010px; margin:auto }
 .caseRun { border:1px solid var(--edge); border-radius:8px; overflow:hidden; background:#0b1421 }
 .caseHead { justify-content:space-between; padding:10px 12px; font-size:13px }
@@ -182,6 +191,11 @@ footer { font-size:12px; padding:19px 0 27px }
   .filters { grid-template-columns:repeat(4,1fr) }
   .budget { grid-column:span 3 }
   .exp { display:none }
+  .five #kpis { grid-template-columns:1fr }
+  .five .mapRow { grid-template-columns:100px 1fr repeat(var(--count),minmax(0,1fr)); gap:4px }
+  .five th,.five td { padding-inline:4px; font-size:12px }
+  .five .mapRow b { overflow-wrap:anywhere }
+  .five .condition { grid-template-columns:1.4fr repeat(var(--count),1fr) }
 }
 @media(max-width:620px) {
   .wrap { width:94% }
@@ -230,10 +244,13 @@ footer { font-size:12px; padding:19px 0 27px }
   .four td,.four th { overflow-wrap:anywhere }
   .four .mapRow { gap:2px }
   .four .mapRow b { overflow-wrap:anywhere }
-  .five .mapRow { grid-template-columns:1.35fr repeat(5,minmax(0,1fr)); gap:2px }
+  .five #kpis { grid-template-columns:1fr 1fr }
+  .five .mapRow { grid-template-columns:1.35fr repeat(var(--count),minmax(0,1fr)); gap:2px }
   .five .mapRow,.five .condition,.five table { font-size:10px }
   .five .condition small { font-size:9px }
-  .five .condition { grid-template-columns:1.35fr repeat(5,minmax(0,1fr)); overflow-wrap:anywhere }
+  .five .condition { grid-template-columns:1.35fr repeat(var(--count),minmax(0,1fr)); overflow-wrap:anywhere }
+  .five td,.five th { padding-inline:1px; font-size:10px }
+  .ablationTable { overflow-wrap:anywhere; font-size:clamp(10px,2.9vw,12px) }
   .five .condition b { display:flex; flex-direction:column }
   #relays button { font-size:11px; padding:6px }
   .legend span::before { width:40px }
@@ -252,4 +269,13 @@ footer { font-size:12px; padding:19px 0 27px }
   .filters select { padding-inline:3px }
   .filters { gap:8px }
   #readout { font-size:10px }
+}
+@media(min-width:961px) and (max-width:1190px) {
+  .five article strong { font-size:15px }
+  .five .condition { gap:2px; font-size:11px }
+  .five .condition small { font-size:10px }
+}
+@media(min-width:1191px) {
+  .five article strong { font-size:16px }
+  .five .condition { font-size:12px }
 }

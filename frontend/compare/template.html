@@ -16,14 +16,19 @@
   </svg>
   <strong>协同搜救</strong>
   <nav><span aria-current="page">算法对比</span><a href="offline_replay.html">离线回放 ↗</a></nav>
-  <span class="exp">EXP 09　/　192 组 × 5 版</span>
+  <span class="exp">EXP 10　/　192 组 × 6 版 + 固定分区</span>
 </div></header>
 <main class="wrap">
   <div class="heading">
     <div><h1>动态调度对比</h1><p id="subtitle"></p></div>
     <div class="legend" id="legend"></div>
     <select id="compare" aria-label="对比版本">
-      <option value="34">v1.4.0 对 v1.5.0</option><option value="01234">全部五个版本</option>
+      <option value="45">v1.5.0 对 v1.6.0</option><option value="65">固定 480 米对 v1.6.0</option>
+      <option value="465">v1.5.0、固定 480 米与 v1.6.0</option>
+      <option value="012345">全部六个版本</option>
+      <option value="35">v1.4.0 对 v1.6.0</option><option value="25">v1.3.0 对 v1.6.0</option>
+      <option value="15">v1.2.0 对 v1.6.0</option><option value="05">v1.1.0 对 v1.6.0</option>
+      <option value="34">v1.4.0 对 v1.5.0</option><option value="01234">v1.1.0 至 v1.5.0</option>
       <option value="24">v1.3.0 对 v1.5.0</option><option value="14">v1.2.0 对 v1.5.0</option>
       <option value="04">v1.1.0 对 v1.5.0</option>
       <option value="23">v1.3.0 对 v1.4.0</option><option value="0123">v1.1.0 至 v1.4.0</option>
@@ -32,7 +37,7 @@
       <option value="02">v1.1.0 对 v1.3.0</option><option value="01">v1.1.0 对 v1.2.0</option>
     </select>
   </div>
-  <div class="intro"><span>v1.5.0 会在队友空闲时重新估算收尾时间，决定是否分担剩余区域。</span><a href="#study">看 U 形地图的接力过程 ↓</a></div>
+  <div class="intro"><span>v1.6.0 按预计工作量分区，在区内覆盖达到 70% 后重新选择出口。</span><a href="#study">查看 U 形地图上的出口调整 ↓</a></div>
   <section class="filters panel" aria-label="配对条件">
     <label>机队规模<select id="fleet"><option value="6">6 架</option><option value="9" selected>9 架</option><option value="12">12 架</option></select></label>
     <label>目标核实<select id="pause"><option value="1">停机核实</option><option value="0">不停机</option></select></label>
@@ -72,14 +77,16 @@
   <section class="panel details" id="study">
     <div class="row"><h2>航迹复盘 · U 形地图</h2>
       <select id="scenario" aria-label="回放场景">
-        <option value="pause">烟雾加重 · 停机核实 · 两版接力对比</option>
-        <option value="static">静态烟雾 · 不停机 · 五版航迹</option>
+        <option value="pause">加烟停机 · v1.5 与 v1.6</option>
+        <option value="legacy">加烟停机 · v1.4 与 v1.5</option>
+        <option value="static">静态烟雾 · 不停机 · 六版航迹</option>
       </select>
     </div>
     <p class="note">种子 2003 · 9 架 · 每 2 秒记录一次位置，隐藏返航段。这里单独控制时间，不跟随上方筛选。</p>
     <p id="caseDelta"></p>
-    <div id="relays" aria-label="跳到 v1.5 接力时刻"></div>
+    <div id="relays" aria-label="跳到接力或改变出口时刻"></div>
     <div class="studyTools">
+      <button id="opening" aria-pressed="false">看开局分工</button>
       <select id="layer" aria-label="复盘图层">
         <option value="path">按飞机看航迹</option><option value="shared">跨机重叠格</option>
         <option value="reentered">同机重访格</option>
@@ -93,11 +100,19 @@
     <div id="tracks"></div>
     <p id="studyHint" class="note"></p>
     <h3>同一张 U 形图，换个条件还会更快吗？</h3>
-    <p class="note">固定 9 架，按完整实验时长统计。高亮行对应当前回放，变化量为 v1.5.0 减去 v1.4.0，负数表示省时。</p>
+    <p class="note">固定 9 架，按完整实验时长统计。高亮行对应当前回放，变化量为新版减去前一版，负数表示省时。</p>
     <table class="caseTimes">
-      <thead><tr><th>烟雾与核实</th><th class="d">v1.4.0 搜完</th><th class="e">v1.5.0 搜完</th><th>前 95% 变化</th><th>最后 5% 变化</th><th>总变化</th></tr></thead>
+      <thead><tr><th>烟雾与核实</th><th id="older"></th><th id="newer"></th><th>前 95% 变化</th><th>最后 5% 变化</th><th>总变化</th></tr></thead>
       <tbody id="caseTimes"></tbody>
     </table>
+  </section>
+  <section class="panel details" id="ablation6">
+    <div class="row"><h2>拆开 v1.6.0 · 分区和出口分别值多少时间？</h2>
+      <select id="pause6" aria-label="实验 10 核实条件"><option value="all">全部 32 组</option><option value="on">停机核实</option><option value="off">不停机</option></select>
+    </div>
+    <p class="note">独立样本 4000–4015 · 9 架 · 第 10 分钟加烟。每行只计算双方均搜完的配对。正值表示对照比完整版慢，负值表示对照更快。上方筛选不影响此表。</p>
+    <table class="ablationTable"><thead><tr><th>对照方案</th><th>完整版</th><th>对照</th><th>平均变化</th><th>完整版更快</th></tr></thead><tbody id="v6effects"></tbody></table>
+    <p class="note">固定 480 米只改 v1.5 的区块边长。关闭延迟出口会恢复 v1.5 的初始前瞻。停机成本只在停机组估算。全关用于核对 v1.5 的搜完时间。</p>
   </section>
   <section class="panel details">
     <h2>拆开 v1.5.0 · 哪个决策最省时？</h2>
@@ -134,22 +149,24 @@
   </section>
   <details class="panel" id="notes">
     <summary>实验条件与读图方法</summary>
-    <p>16 张地图各配一个种子，每张分别跑 3 档机数、2 种核实规则、2 种烟雾条件和 5 个版本。每组复用地图、先验、基地、起点、目标和烟雾场。按图等权计算，切换条件时保持当前种子。</p>
+    <p>16 张地图各配一个种子，每张分别跑 3 档机数、2 种核实规则、2 种烟雾条件、6 个版本和固定 480 米对照。每组复用地图、先验、基地、起点、目标和烟雾场。按图等权计算，切换条件时保持当前种子。</p>
+    <p>v1.6.0 以 8×8 格为基础单元，在 24×24 格窗口中按预计秒数分区。优先级、视场和停机成本分开计算。出口调整显示的是当时的计划，覆盖与航迹显示实际执行结果。</p>
     <p>v1.4.0 在原来的扫掠路线外，还尝试按局部视野选择偶数行宽度。短停机保留任务和预测下一区域入口两个实验开关均关闭。此处沿用实验 07 的种子 2000–2015，另有 <a href="v14_compare.html">实验 08 的 32 组独立对照</a>，两批数据分开统计。</p>
     <p>总时限 70 分钟，滑杆只改变统计截止时间。轨迹每 2 秒结算，折线每分钟取样，提前结束保持终值。全图要求全部有效 20 米网格被观测，完成与返航按仿真步记录。返航要求所有已派飞机均正常飞回基地，耗尽电量降落不算。搜完地图仍可能有目标在核实。</p>
     <p>重点区是按先验排序的前 5% 有效格，同值按格号排序。重点区指标固定看第 10 分钟，恰好在烟雾加重生效前。加重时以仿真方形画布中心为圆心，半径 1 千米内烟雾系数乘 1.8，上限 0.20。静态组保留初始烟雾。</p>
     <p>每局含 12 个真实目标和 8 个假目标。停机会占用核实及真目标广播时间，不停机则即时核实。发现顺序、时刻与停机次数由实际航迹决定。跨机重叠统计已覆盖格中被两架或更多不同飞机看过的比例，包含必要交接和路过。</p>
     <p>同机重访按格去重。同一架飞机的两次观测之间，至少有一次搜索采样没有看到该格才算重访。同一格可以同时有跨机重叠和同机重访，两项不能直接相加。</p>
     <p>零新增航程按每个搜索步结算。若这一步结束时没有发现新格，整步距离计入分子，分母是所有搜索步航程，均不含返航。统计受采样间隔和同一步内的机号顺序影响，必要转场也计入。</p>
-    <p>收尾匹配统计只看所选版本都完成的地图。从达到 95% 起，到搜完全图之前，分别汇总 v1.2.0 至 v1.5.0 至少产出一条匹配的决策次数。后三版只计当前空闲飞机，即将完成任务的飞机只提供预测。v1.5.0 的接力另计。一个候选区也可能包含多个格子。该项按决策次数计数，不能用作耗时比例。</p>
+    <p>收尾匹配统计只看所选版本都完成的地图。从达到 95% 起，到搜完全图之前，汇总至少产出一条匹配的决策次数。自 v1.3.0 起只计当前空闲飞机，即将完成任务的飞机只提供预测。接力和出口复议另计。一个候选区也可能包含多个格子。该项按决策次数计数，不能用作耗时比例。</p>
     <p>本实验关闭随机坠机，将电池设为 500 Wh，保留返航约束，便于观察调度。历史回放采用独立条件。图中“—”表示没有满足该行条件的配对，未完成局仍计入达标率和覆盖均值。接近 100% 的覆盖率不代表搜完。</p>
   </details>
-  <footer>实验 09　·　沿用实验 07 的配对条件　·　数据已内嵌，可离线使用</footer>
+  <footer>实验 10　·　沿用实验 07 的配对条件　·　数据已内嵌，可离线使用</footer>
 </main>
 <script type="application/json" id="dataset">{{data}}</script>
 <script type="application/json" id="caseData">{{study}}</script>
 <script type="application/json" id="holdout">{{cases}}</script>
 <script type="application/json" id="v5ablation">{{ablation}}</script>
+<script type="application/json" id="v6ablation">{{v6cases}}</script>
 <script>{{metrics.js}}</script>
 <script>{{app.js}}</script>
 <script>{{study.js}}</script>
