@@ -77,7 +77,8 @@ def collect(p):
 def write(path, obj):
     path.parent.mkdir(exist_ok=True, parents=True)
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(obj, separators=(",", ":"), allow_nan=False)+"\n", encoding="utf-8")
+    tmp.write_text(json.dumps(obj, separators=(",", ":"), allow_nan=False)+"\n",
+                   encoding="utf-8", newline="\n")
     tmp.replace(path)
 
 
