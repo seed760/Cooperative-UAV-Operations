@@ -96,6 +96,10 @@ class DynamicV3Scheduler(DynamicV2Scheduler):
             options = [next(options)]
         return None, [(path, length(path)) for path in options]
 
+    def _exit_hints(self, area, centers, paths_for):
+        near = np.argsort(np.hypot(*(centers - centers[area]).T), kind="stable")
+        return [tuple(centers[k]) for k in near[:5] if k != area] or list(self.world.bases)
+
     def _safe(self, start, seconds, end):
         u = start.uav
         used = seconds * self.cruise_power_w * self.service_safety_factor / 3600
@@ -177,15 +181,20 @@ class DynamicV3Scheduler(DynamicV2Scheduler):
         if len(areas) <= len(starts):
             shortlist.update(range(len(areas)))
         indices = sorted(shortlist)
+        path_cache = {}
+
+        def paths_for(area):
+            if area not in path_cache:
+                path_cache[area] = self._paths(areas[area][0])
+            return path_cache[area]
+
         plans = {}
         costs = np.full((len(starts), len(indices)), np.inf)
         for j, area in enumerate(indices):
-            ids, task = areas[area]
-            paths = self._paths(ids)
-            near = np.argsort(np.hypot(*(centers - centers[area]).T), kind="stable")
-            targets = [tuple(centers[k]) for k in near[:5] if k != area]
+            paths = paths_for(area)
+            targets = self._exit_hints(area, centers, paths_for)
             for i, start in enumerate(starts):
-                plan = self._plan(start, paths, targets or self.world.bases, priority[area])
+                plan = self._plan(start, paths, targets, priority[area])
                 if plan is not None:
                     plans[i, j] = plan
                     costs[i, j] = plan.cost

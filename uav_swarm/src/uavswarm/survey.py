@@ -54,6 +54,73 @@ def sweeps(ids, n, grid, radius, sample_step):
                 yield tuple(path)
 
 
+def adaptive_sweeps(ids, n, grid, radius, sample_step):
+    """生成允许单双行混合的条带路线。
+
+    ``sweeps`` 保留 v1.3 的奇数行规则，便于复现实验。这个版本把
+    观测线放在相邻格之间，因此在半径不足以安全扫三行、但足以扫两行
+    时不会退化成逐行往返。每个方向只保留两种候选，分别偏好奇数宽度
+    和当前局部能安全容纳的最大宽度。
+    """
+    ids = np.asarray(ids, dtype=int)
+    if len(ids) == 0:
+        return
+    rows, cols = np.divmod(ids, n)
+    radius = np.asarray(radius, dtype=float)
+
+    def build(vertical, prefer_odd):
+        across, along = (cols, rows) if vertical else (rows, cols)
+        start = int(across.min())
+        end = int(across.max())
+        lanes = []
+        while start <= end:
+            nearby = (across >= start) & (across <= start + 4)
+            if not nearby.any():
+                start += 1
+                continue
+            r = float(radius[nearby].min())
+            reach = math.sqrt(max(0.0, r * r - (sample_step / 2) ** 2))
+            remaining = end - start + 1
+            # 线位于首尾格心的中点时，宽度 w 的最外格心距线
+            # 为 (w-1)/2 个网格。故半径只要覆盖离散采样后的
+            # 侧向余量，就可以安全地容纳偶数宽度。
+            max_width = 1 + int(math.floor(2 * reach / grid + 1e-9))
+            max_odd = max_width if max_width % 2 else max_width - 1
+            if prefer_odd:
+                width = min(remaining, max(1, max_odd))
+            else:
+                width = min(remaining, max(1, max_width))
+            band = (across >= start) & (across < start + width)
+            if not band.any():
+                start += 1
+                continue
+            lo, hi = int(along[band].min()), int(along[band].max())
+            targets = tuple(ids[band].tolist())
+            center = (float(across[band].min() + across[band].max()) + 1) * grid / 2
+            ends = []
+            for k in (lo, hi) if hi > lo else (lo,):
+                p = (k + .5) * grid
+                x, y = (center, p) if vertical else (p, center)
+                ends.append(Observation(x, y, targets))
+            lanes.append(ends)
+            start += width
+        return lanes
+
+    seen = set()
+    for vertical in (False, True):
+        for prefer_odd in (True, False):
+            lanes = build(vertical, prefer_odd)
+            for order in (lanes, lanes[::-1]):
+                for parity in (0, 1):
+                    path = []
+                    for i, line in enumerate(order):
+                        path.extend(line[::-1] if (i + parity) % 2 else line)
+                    route = tuple(path)
+                    if route and route not in seen:
+                        seen.add(route)
+                        yield route
+
+
 def disk_cover(ids, n, grid, radii):
     """贪心集合覆盖。允许在已搜格上观测，半径取观测位置的烟雾值。"""
     rows, cols = np.divmod(ids, n)

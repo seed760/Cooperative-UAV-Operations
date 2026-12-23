@@ -334,7 +334,7 @@ class ReplayRecorder:
             "events": len(self.events),
             "event_counts": event_counts,
         }
-        if (getattr(sim, "policy_name", "") in ("dynamic_v2", "dynamic_v3")
+        if (getattr(sim, "policy_name", "") in ("dynamic_v2", "dynamic_v3", "dynamic_v4")
                 and sched is not None):
             if hasattr(sched, "visit_metrics"):
                 vm = sched.visit_metrics()
@@ -362,6 +362,8 @@ class ReplayRecorder:
             algorithm = "dynamic_v1"
         elif sim.policy_name == "dynamic_v2":
             algorithm = "dynamic_v2"
+        elif sim.policy_name == "dynamic_v4":
+            algorithm = "dynamic_v4"
         else:
             algorithm = sim.policy_name
         shape_index = int(sim.terrain.shape_index)

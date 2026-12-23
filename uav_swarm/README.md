@@ -133,3 +133,14 @@ uav_swarm/
 - 回放导出：`python export_replay.py --policy dynamic_v2 ...`
 - K 前沿：`python run_dynamic_v2_frontier.py --k-values 1-12 --out ..\cache\tmp\v2_frontier.json`
 - 架构与范围说明：`..\docs\08_动态协同调度V2优化架构.md`
+
+## 动态协同搜索 v1.4.0（自适应覆盖路径）
+
+v1.4.0 在 `dynamic_v4` 中保留 v1.3.0 的事件驱动全队匹配，并增加单双行混合扫掠候选。观测线可以放在相邻格之间，实际覆盖仍由仿真逐步结算。短停机保留和下一块区域入口前瞻是可选开关，默认关闭，避免未经配对验证的预测项影响主结果。
+
+- 配置：`configs/exp08_dynamic_v4.yaml`
+- 单局：`python run_experiment.py --config configs/platform.yaml --override configs/exp08_dynamic_v4.yaml --mode single --seed 2003 --shape 3 --policy dynamic_v4 --out ..\cache\tmp\single_dynamic_v4`
+- 配对实验：`python run_v14_comparison.py --workers 4`
+- 数据：`experiments/exp08_paired/runs.json`
+- 设计与结果：`..\docs\12_动态协同调度V4与自适应扫掠实验.md`
+- 离线对比页：双击 `..\frontend\v14_compare.html`
