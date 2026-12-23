@@ -1,6 +1,25 @@
 # 灾害搜救下无人机集群协同搜索（课程设计一）
 
-当前入口为 [实验 06 离线对比页](../frontend/index.html)，双击即可查看 v1.1.0 和 v1.2.0 的 192 组同图配对。参见 [结果解释、架构审查和复跑命令](../docs/10_两版调度器的对照实验与仿真架构.md)。[历史回放页](../frontend/offline_replay.html) 保留原有演示数据。
+双击 [实验 07 离线对比页](../frontend/index.html)，可对比 v1.1.0、v1.2.0 和 v1.3.0 的 192 组同图实验。下方的 U 形地图支持按 2 秒步长拖动三版航迹，还能只看各自最后 5%。再往下可切换核实条件，查看五项单独改动在新种子上的效果。
+
+先读 [v1.3.0 覆盖路径与协作实验](../docs/11_动态协同调度V3与覆盖路径实验.md)。[实验 06 的结果与架构审查](../docs/10_两版调度器的对照实验与仿真架构.md) 和 [历史回放](../frontend/offline_replay.html) 仍可查看。旧版本的原始数据保留在 `experiments/exp06_paired/`。
+
+## 复跑实验 07
+
+在仓库根目录打开 PowerShell。前两条仿真命令分别生成主实验和新种子实验。第三条复跑 U 形案例并核对主实验结果，最后将数据打包成可独立打开的 HTML。
+
+```powershell
+Set-Location D:\xunihuanjing
+. .\tools\project-env.ps1
+.\venv\Scripts\python.exe -B uav_swarm\run_comparison.py --workers 4
+.\venv\Scripts\python.exe -B uav_swarm\run_comparison.py --holdout --workers 4
+.\venv\Scripts\python.exe -B uav_swarm\export_case_study.py
+.\venv\Scripts\python.exe -B frontend\compare\build.py
+.\venv\Scripts\python.exe -B -m unittest discover -s uav_swarm/tests -p "test_*.py"
+node frontend\compare\test.cjs
+```
+
+v1.3.0 的策略名为 `dynamic_v3`。单独加载 `configs/exp07_dynamic_v3.yaml` 会继承 `platform.yaml` 的平台参数。上面的对照脚本统一覆盖为单机 500 Wh、70 分钟、无随机坠机，并在组内固定机数、停机规则和烟雾变化。
 
 ## 历史实验三
 

@@ -27,10 +27,11 @@ class World:
         self.candidates = terrain.candidates
 
         self.covered = np.zeros((self.n, self.n), dtype=bool)
-        # 仅 dynamic_v2 显式开启：每个有效格在仿真采样步被有效视场命中的次数。
+        # V2/V3 显式开启，每个有效格在仿真采样步被有效视场命中的次数。
         # 旧五种策略和 dynamic V1 保持 None，输出与行为不变。
         self.visit_counts = None
         self.footprint_observer = None
+        self.search_observer = None
         self.visit_step_samples = 0
         self.cand_by_cell = {c.cell: c for c in self.candidates}
         self.revealed = []
@@ -90,7 +91,7 @@ class World:
     # ------------------------------------------------------------------ 覆盖
 
     def enable_visit_tracking(self):
-        """开启逐有效格访问次数统计（只在 dynamic_v2 路径调用）。"""
+        """开启逐有效格访问次数统计。"""
         if self.visit_counts is None:
             self.visit_counts = np.zeros((self.n, self.n), dtype=np.int64)
             self.visit_step_samples = 0

@@ -1,4 +1,4 @@
-"""Exp06 的公共裁判。只看仿真观测与执行结果，不参与派工。"""
+"""Exp06/07 公共裁判。只看仿真观测与执行结果，不参与派工。"""
 
 import hashlib
 import json
@@ -11,6 +11,7 @@ from .spatial import high_suspicion_mask
 VERSIONS = {
     "v1.1.0": ("dynamic", "exp04_dynamic.yaml"),
     "v1.2.0": ("dynamic_v2", "exp05_dynamic_v2.yaml"),
+    "v1.3.0": ("dynamic_v3", "exp07_dynamic_v3.yaml"),
 }
 SAMPLE_S = 60
 HORIZON_S = 4200
@@ -42,13 +43,21 @@ def scenario_digest(sim):
 class Footprints:
     """一个格子只会从未见变为单机观测，再变为跨机观测。"""
 
-    def __init__(self, shape):
+    def __init__(self, shape, fleet=0):
         self.first = np.full(shape, -1, dtype=np.int32)
         self.shared = np.zeros(shape, dtype=bool)
+        self.reentered = np.zeros(shape, dtype=bool)
+        self.last = np.zeros((fleet, *shape), dtype=np.int32)
+        self.steps = [0] * fleet
 
     def observe(self, uid, row, col, hit):
         window = np.s_[row:row + hit.shape[0], col:col + hit.shape[1]]
         first = self.first[window]
+        if self.steps:
+            self.steps[uid] += 1
+            last = self.last[uid][window]
+            self.reentered[window] |= hit & (last > 0) & (last < self.steps[uid] - 1)
+            last[hit] = self.steps[uid]
         first[hit & (first < 0)] = uid
         self.shared[window] |= hit & (first != uid)
 
@@ -67,7 +76,9 @@ class ComparisonRecorder:
     def start(self, sim):
         world = sim.world
         self.digest = scenario_digest(sim)
-        self.footprints = Footprints(world.mask.shape)
+        self.footprints = Footprints(world.mask.shape, len(sim.uavs))
+        self.search_m = self.zero_m = 0.0
+        world.search_observer = self.on_search
         world.footprint_observer = self.footprints.observe
         self.high = high_suspicion_mask(world).ravel()
         self.valid = int(world.mask.sum())
@@ -80,6 +91,11 @@ class ComparisonRecorder:
     def on_event(self, event):
         pass
 
+    def on_search(self, meters, gained):
+        self.search_m += meters
+        if not gained:
+            self.zero_m += meters
+
     def on_covered(self, flat):
         self.covered += len(flat)
         self.priority += int(self.high[flat].sum())
@@ -90,6 +106,8 @@ class ComparisonRecorder:
             round(sum(u.distance for u in sim.uavs) / 1000, 3),
             sim.scheduler.stats["pauses"], len(sim.scheduler.dispatched_uids),
             sum(u.n_verified for u in sim.uavs),
+            round(self.search_m / 1000, 4), round(self.zero_m / 1000, 4),
+            int(self.footprints.reentered.sum()),
         ])
 
     def maybe_snapshot(self, sim):

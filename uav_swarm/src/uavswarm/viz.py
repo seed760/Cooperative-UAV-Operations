@@ -27,6 +27,7 @@ POLICY_LABEL = {
     "scanonly": "只扫不核",
     "dynamic": "动态协同 V1",
     "dynamic_v2": "动态协同 V2",
+    "dynamic_v3": "动态协同 v1.3.0",
 }
 SMOKE_LEVELS = [0.02, 0.05, 0.10, 0.16, 0.25]
 SMOKE_COLORS = ["#cfcfcf", "#b0b0b0", "#8a8a8a", "#5f5f5f"]

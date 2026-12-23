@@ -1,9 +1,18 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const dataset = JSON.parse($("dataset").textContent);
-const {select, stats, curve, point} = comparison(dataset);
-const versions = dataset.meta.versions;
-const classes = ["a", "b"];
+const {select, point} = comparison(dataset);
+let versions, classes, stats, curve;
+const names = ["逐机分配", "全队匹配", "联合选路"];
+function chooseVersions() {
+  const ids = [...$("compare").value].map(Number);
+  versions = ids.map(i => dataset.meta.versions[i]);
+  classes = ids.map(i => ["a","b","c"][i]);
+  ({stats, curve} = comparison(dataset, versions));
+  $("legend").innerHTML = ids.map((i,k) =>
+    `<span class="${classes[k]}">${versions[k]} <em>${names[i]}</em></span>`).join("");
+  document.documentElement.style.setProperty("--count", versions.length);
+}
 const shapes = ["矩形", "L 形", "T 形", "U 形", "十字", "哑铃", "楔形", "星形",
   "靴形", "海岸", "峡谷", "双叶", "C 形", "箭头", "不规则", "矩形 II"];
 const fmt = (n, d = 1) => Number(n.toFixed(d)).toString();
@@ -39,7 +48,7 @@ function renderCards(s) {
 function plot(group, f, budget) {
   const tail = metric === "tail";
   const floor = tail ? 95 : 0;
-  series = curve(group, metric === "high" ? "high" : "raw");
+  series = curve(group, tail ? "raw" : metric);
   const W = Math.max(236, $("plot").clientWidth), H = 252;
   const left = 43, right = W - 17, top = 17, bottom = H - 31;
   const x = t => left + (right - left) * t / 70;
@@ -66,7 +75,10 @@ function plot(group, f, budget) {
   }
   svg.push(`<path id="pointer" d="M0 ${top}V${bottom}" stroke="#cdd7ea" stroke-opacity=".48"/></svg>`);
   $("plot").innerHTML = svg.join("");
-  $("curveHint").textContent = `${tail ? "纵轴仅显示 95% 至 100%" : metric === "high" ? "先验最高的 5% 有效格" : "全部有效格"} · 每分钟平均覆盖率${budget < 70 ? " · 阴影为预算外" : ""}`;
+  const hints = {tail:"只显示 95% 至 100% 覆盖", high:"先验最高的 5% 有效格", raw:"全图有效格覆盖率",
+    overlap:"跨机重叠格 ÷ 已覆盖格", revisit:"同一架机离开视场后再次观察的格 ÷ 已覆盖格",
+    zero:"未扫到新格的搜索航程 ÷ 全部搜索航程"};
+  $("curveHint").textContent = `${hints[metric]} · 每分钟累计值，按图平均${budget < 70 ? " · 阴影为预算外" : ""}`;
   readCurve(budget);
 }
 
@@ -96,12 +108,11 @@ function renderFleets(f, minute) {
 }
 
 function renderTimes(s, minute) {
-  $("both").textContent = `双方完成 ${s.both} / ${s.n}`;
-  $("batches").textContent = s.tail.total
-    ? `v1.2.0 收尾时，${s.tail.oneToOne} / ${s.tail.total} 次有结果的匹配仅有一架可选飞机和一个候选区（${percent(100*s.tail.oneToOne/s.tail.total)}）。`
-    : "";
+  $("both").textContent = `共同完成 ${s.both} / ${s.n}`;
+  $("batches").textContent = s.versions.filter(v=>v.batches.total).map(({version,batches:b}) =>
+    `${version} 收尾时 ${b.oneToOne} / ${b.total} 次有效匹配只有一架空闲机和一个候选区。`).join(" ");
   if (!s.both) {
-    $("stages").innerHTML = `<p>当前预算内没有双方都搜完的地图。</p>`;
+    $("stages").innerHTML = `<p>当前预算内没有所选版本都搜完的地图。</p>`;
     $("finding").textContent = "可查看未覆盖格数，或调整时间预算。";
     return;
   }
@@ -111,16 +122,16 @@ function renderTimes(s, minute) {
        <div style="width:${100*v.t95/(minute*60)}%"></div><div style="width:${100*v.tail/(minute*60)}%"></div>
        </div><b>${clock(v.tFull)}</b></div>
        <p class="stageText">前 95% 用时 ${clock(v.t95)}　·　最后 5% 用时 ${clock(v.tail)}</p>`).join("");
-  const [a, b] = s.versions;
+  const [a, b] = s.versions.slice(-2);
   const compare = d => Math.abs(d) < .5 ? "相近" : `${d > 0 ? "多" : "少"}用 ${fmt(Math.abs(d))} 秒`;
-  $("finding").textContent = `v1.2.0 相比 v1.1.0，前 95% ${compare(b.t95 - a.t95)}，最后 5% ${compare(b.tail - a.tail)}。`;
+  $("finding").textContent = `${b.version} 相比 ${a.version}，前 95% ${compare(b.t95 - a.t95)}，最后 5% ${compare(b.tail - a.tail)}。`;
 }
 
 function renderFactors(f, minute) {
   const key = $("factor").value;
   const timing = key === "high10" ? "第 10 分钟，烟雾刚要加重" : `${minute} 分钟`;
   $("factorLabel").textContent = `${f.fleet} 架 · ${timing} · 点选一行切换条件`;
-  $("conditions").innerHTML = `<div class="condition"><span>条件</span><span class="a">${versions[0]}</span><span class="b">${versions[1]}</span></div>` +
+  $("conditions").innerHTML = `<div class="condition"><span>条件</span>${versions.map((v,i)=>`<span class="${classes[i]}">${v}</span>`).join("")}</div>` +
     [[0,0],[1,0],[0,1],[1,1]].map(([pause, smoke]) => {
       const s = stats(select({...f, pause: !!pause, smoke: !!smoke}), minute);
       return `<button class="condition" data-pause="${pause}" data-smoke="${smoke}"
@@ -135,7 +146,7 @@ function renderMaps(f, minute) {
   const at = v => `${v.tFull / (minute * 60) * 100}%`;
   $("mapHint").textContent = `${f.fleet} 架 · ${minute} 分钟`;
   $("mapList").innerHTML = `<div class="mapRow"><span>种子 / 形状</span><span class="timeScale">0 — ${minute} 分钟</span>
-    <b class="a">v1.1.0</b><b class="b">v1.2.0</b></div>` + maps.map(p => {
+    ${versions.map((v,i)=>`<b class="${classes[i]}">${v}</b>`).join("")}</div>` + maps.map(p => {
     const points = versions.map(v => point(p,v,minute));
     const dots = points.map((v,i) => v.full ? `<i class="${classes[i]}" style="left:${at(v)}"></i>` : "").join("");
     const labels = points.map((v,i) => `<b class="${classes[i]}">${v.full ? clock(v.tFull) : `漏 ${v.missing} 格`}</b>`).join("");
@@ -149,18 +160,23 @@ function renderTable(s) {
   const fields = [
     ["全图覆盖率", "raw", percent], ["未覆盖格数", "missing", integer],
     ["实际派机数", "sent", integer], ["机队总航程（km）", "km", integer],
+    ["搜索航程（km）", "searchKm", integer], ["零新增航程（km）", "zeroKm", integer],
+    ["零新增航程占比", "zero", percent], ["跨机重叠格占比", "overlap", percent],
+    ["同机重访格占比", "revisit", percent],
     ["核实停机次数", "pauses", integer], ["已核实点数（共 20 个）", "verified", integer],
     ["搜完全图（分:秒）", "tFull", clock, s.both],
     ["返航配对 · 搜完时刻（分:秒）", "tFullBeforeHome", clock, s.fleetHome],
     ["返航配对 · 全员返航时刻（分:秒）", "tHome", clock, s.fleetHome],
   ];
+  $("headings").innerHTML = `<th>指标</th>${versions.map((v,i)=>`<th class="${classes[i]}">${v}</th>`).join("")}<th>配对数</th>`;
   $("metrics").innerHTML = fields.map(([label,key,format,n = s.n]) =>
     `<tr><th scope="row">${label}</th>${s.versions.map((v,i) =>
       `<td class="${classes[i]}">${format(v[key])}</td>`).join("")}<td>${n}</td></tr>`).join("");
-  $("sample").textContent = `按地图求均值 · 时间只计双方达标的配对`;
+  $("sample").textContent = `按地图求均值 · 时间只计共同达标的配对`;
 }
 
 function render() {
+  chooseVersions();
   const f = filters(), minute = +$("minutes").value;
   const group = select(f), s = stats(group, minute);
   $("limit").textContent = `${minute} 分钟`;
@@ -178,7 +194,7 @@ function chooseMetric(key) {
   metric = key;
   for (const b of $("metric").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.key === key);
 }
-for (const id of ["fleet","seed","pause","smoke","target","factor"]) $(id).onchange = render;
+for (const id of ["fleet","seed","pause","smoke","target","factor","compare"]) $(id).onchange = render;
 $("minutes").oninput = render;
 $("metric").onclick = e => {
   if (!e.target.dataset.key) return;
@@ -218,7 +234,7 @@ $("plot").onkeydown = e => {
   }
 };
 $("reset").onclick = () => {
-  for (const [id, value] of Object.entries({fleet:9,seed:0,pause:1,smoke:1,minutes:70,target:"home",factor:"full"})) $(id).value = value;
+  for (const [id, value] of Object.entries({compare:"012",fleet:9,seed:0,pause:1,smoke:1,minutes:70,target:"home",factor:"full"})) $(id).value = value;
   chooseMetric("raw");
   render();
 };

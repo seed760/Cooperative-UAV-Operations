@@ -57,7 +57,9 @@ class ComparisonTest(unittest.TestCase):
 
     def test_12_aircraft_seed_2000_matching_and_shared_smoke(self):
         # 此场景之前在初始匹配的增广路径回溯中陷入死循环。
-        a, b = [scenario(v, recorder=ComparisonRecorder()) for v in VERSIONS]
+        a, b, c = [scenario(v, recorder=ComparisonRecorder()) for v in VERSIONS]
+        self.assertEqual(a.recorder.digest, c.recorder.digest)
+        c.run()
         self.assertEqual(a.recorder.digest, b.recorder.digest)
         self.assertEqual(len(b.scheduler.last_match["matched"]), 12)
         before = a.world.smoke.copy()
@@ -66,9 +68,10 @@ class ComparisonTest(unittest.TestCase):
         self.assertFalse(np.array_equal(before, a.world.smoke))
         np.testing.assert_array_equal(a.world.smoke, b.world.smoke)
         self.assertEqual(a.recorder.smoke_history, b.recorder.smoke_history)
+        self.assertEqual(a.recorder.smoke_history, c.recorder.smoke_history)
         self.assertEqual(a.recorder.smoke_history[0][0], 60)
         self.assertEqual(a.recorder.digest, scenario_digest(scenario("v1.1.0", False)))
-        for sim in (a, b):
+        for sim in (a, b, c):
             result = sim.recorder.result
             self.assertIsNone(result["tFull"])
             self.assertIsNone(result["tHome"])
@@ -104,7 +107,7 @@ class ComparisonTest(unittest.TestCase):
                 self.assertEqual(sim.scheduler.stats["pauses"], 2 if pause else 0)
 
     def test_published_pairs(self):
-        data = json.loads((ROOT / "experiments/exp06_paired/runs.json").read_text(
+        data = json.loads((ROOT / "experiments/exp07_paired/runs.json").read_text(
             encoding="utf-8"))
         rows = data["pairs"]
         keys = {(p["shape"], p["fleet"], p["smoke"], p["pause"]) for p in rows}
@@ -126,18 +129,71 @@ class ComparisonTest(unittest.TestCase):
                 self.assertEqual(len(samples), (run["end"] + 59) // 60 + 1)
                 if not p["pause"]:
                     self.assertEqual(samples[-1][4], 0)
-                for covered, priority, shared, *_ in samples:
+                for covered, priority, shared, km, _, _, _, search, zero, revisit in samples:
                     self.assertLessEqual(priority, p["high"])
                     self.assertLessEqual(shared, covered)
                     self.assertLessEqual(covered, p["valid"])
+                    self.assertLessEqual(revisit, covered)
+                    self.assertLessEqual(zero, search)
+                    self.assertLessEqual(search, km + .001)
                 if run["tFull"] is not None:
                     self.assertLessEqual(run["t95"], run["tFull"])
                     if run["tHome"] is not None:
                         self.assertGreaterEqual(run["tHome"], run["tFull"])
-                    if name == "v1.2.0":
+                    if name in ("v1.2.0", "v1.3.0"):
                         counts = run["tailMatches"]
                         self.assertLessEqual(counts["oneToOne"], counts["oneAircraft"])
                         self.assertLessEqual(counts["oneAircraft"], counts["total"])
+
+    def test_legacy_runs_reproduced(self):
+        def read(n):
+            file = ROOT / f"experiments/exp0{n}_paired/runs.json"
+            return json.loads(file.read_bytes())["pairs"]
+
+        for old, new in zip(read(6), read(7)):
+            for run in old["runs"]:
+                current = new["runs"][run]
+                current["samples"] = [row[:7] for row in current["samples"]]
+            new["runs"].pop("v1.3.0")
+            self.assertEqual(new, old)
+
+    def test_holdout_is_separate_and_paired(self):
+        folder = ROOT / "experiments/exp07_paired"
+        document = json.loads((folder / "holdout.json").read_bytes())
+        meta, rows = document["meta"], document["pairs"]
+        self.assertEqual(meta["versions"], list(VERSIONS) + list(meta["ablations"]))
+        self.assertEqual(len(meta["ablations"]), 5)
+        self.assertTrue(all(len(change) == 1 for change in meta["ablations"].values()))
+        self.assertEqual(len(rows), 32)
+        self.assertEqual({(p["seed"], p["pause"]) for p in rows},
+                         set(product(range(3000, 3016), [False, True])))
+        scenes = {}
+        for pair in rows:
+            seed = pair["seed"]
+            self.assertEqual(pair["shape"], seed - 3000)
+            self.assertEqual(pair["fleet"], 9)
+            self.assertTrue(pair["smoke"])
+            self.assertEqual(pair["smokeHistory"][0][0], 600)
+            key = (pair["digest"], pair["smokeHistory"])
+            self.assertEqual(scenes.setdefault(seed, key), key)
+            self.assertEqual(list(pair["runs"]), meta["versions"])
+            for run in pair["runs"].values():
+                self.assertEqual(run["tFull"] is not None,
+                                 run["samples"][-1][0] == pair["valid"])
+                if not pair["pause"]:
+                    self.assertEqual(run["samples"][-1][4], 0)
+
+    def test_same_aircraft_reentry_excludes_continuous_contact(self):
+        f = Footprints((1, 2), 2)
+        hit = np.array([[True]])
+        f.observe(0, 0, 0, hit)
+        f.observe(1, 0, 0, hit)
+        f.observe(0, 0, 0, hit)
+        self.assertFalse(f.reentered.any())
+        f.observe(0, 0, 1, hit)
+        f.observe(0, 0, 0, hit)
+        self.assertEqual(f.reentered.tolist(), [[True, False]])
+        self.assertTrue(f.shared[0, 0])
 
 
 if __name__ == "__main__":

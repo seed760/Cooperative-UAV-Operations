@@ -17,7 +17,7 @@ from .metrics import summarize
 from .sim import Simulation
 
 POLICIES = ["region", "nearest", "random", "raster", "scanonly"]
-ALL_POLICIES = POLICIES + ["dynamic", "dynamic_v2"]
+ALL_POLICIES = POLICIES + ["dynamic", "dynamic_v2", "dynamic_v3"]
 
 
 def _agg(rows, key):

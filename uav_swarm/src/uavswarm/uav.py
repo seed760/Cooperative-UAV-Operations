@@ -34,7 +34,7 @@ class UAV:
         self.policy = policy
         self.verify_enabled = verify
         self.state = "SEARCH"
-        self.waypoints = []       # 区域内的块 id，按之字顺序
+        self.waypoints = []       # 块编号、单格坐标或负责一组格子的 Observation
         self.region = []
         self.verify_cand = None
         self.pending_checks = []
@@ -171,7 +171,12 @@ class UAV:
 
         while self.waypoints:
             wp = self.waypoints[0]
-            if isinstance(wp, int):
+            if hasattr(wp, "targets"):
+                # 一段扫线或一个观测点可能服务多格，单个格心命中不能提前截断。
+                if all(world.covered.flat[c] for c in wp.targets):
+                    self.waypoints.pop(0)
+                    continue
+            elif isinstance(wp, int):
                 if sim.blocks.done[wp]:
                     self.waypoints.pop(0)
                     continue
@@ -188,9 +193,12 @@ class UAV:
             tx, ty = sim.blocks.xy[wp]
         else:
             tx, ty = wp[0], wp[1]
+        before = self.distance
         dist = self._fly(dt, tx, ty)
 
         found, new_flat = world.mark_covered(self)
+        if world.search_observer is not None:
+            world.search_observer(self.distance - before, len(new_flat))
         sim.on_covered(new_flat)
 
         if found and self.verify_enabled:
@@ -199,7 +207,11 @@ class UAV:
             if self._check_candidates(world, sim):
                 return
 
-        if isinstance(wp, int):
+        if hasattr(wp, "targets"):
+            # 航点只控制运动，真正的完成条件始终由 mark_covered 判定。
+            if math.hypot(tx - self.x, ty - self.y) <= self.cruise * dt * 0.55:
+                self.waypoints.pop(0)
+        elif isinstance(wp, int):
             if dist < 25.0:
                 sim.blocks.done[wp] = True
                 sim.on_block_done(wp)

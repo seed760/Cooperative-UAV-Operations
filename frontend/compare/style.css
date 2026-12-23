@@ -1,6 +1,6 @@
 :root {
   color-scheme:dark; --bg:#0b111c; --panel:#121c2a; --edge:#263549; --muted:#a1b3c9;
-  --a:#aeb8ff; --b:#55e0c0; --text:#edf5ff;
+  --a:#aeb8ff; --b:#55e0c0; --c:#ffc178; --text:#edf5ff;
   background:var(--bg); color:var(--text); font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;
   font-variant-numeric:tabular-nums;
 }
@@ -22,6 +22,9 @@ nav a { text-decoration:none }
 h1 { font-size:26px; letter-spacing:.04em; font-weight:650 }
 .heading p { font-size:13px; margin-top:3px }
 .a { color:var(--a) }
+.c { color:var(--c) }
+#compare { font-size:13px; color:var(--text) }
+.legend .b::before { border-top-style:dotted }
 .legend { gap:24px; font-weight:650 }
 .legend span,.stageKey span { display:flex; align-items:center; gap:7px }
 .legend span::before,.stageKey span:not(:last-child)::before { content:""; width:21px; border-top:3px solid }
@@ -43,9 +46,9 @@ button:hover,select:hover { background:#223451; border-color:#4b6581 }
 #kpis { grid-template-columns:repeat(4,minmax(0,1fr)) }
 article.panel { padding:16px 19px }
 h3 { font-size:13px; font-weight:500; margin-bottom:9px }
-article div { display:grid; grid-template-columns:1fr 1fr; gap:10px }
-article strong { font-size:clamp(20px,1.8vw,26px); font-weight:620; white-space:nowrap; line-height:1.35 }
-article strong + strong { border-left:1px solid var(--edge); padding-left:16px }
+article div { display:grid; grid-template-columns:repeat(var(--count),1fr); gap:5px }
+article strong { font-size:clamp(15px,1.39vw,20px); font-weight:620; white-space:nowrap; line-height:1.35 }
+article strong + strong { border-left:1px solid var(--edge); padding-left:6px }
 small { font:400 13px "Segoe UI",sans-serif }
 article strong>small:first-child { display:block; color:inherit; font:12px/1.65 Consolas,monospace }
 .grid { grid-template-columns:minmax(0,1.66fr) minmax(355px,1fr) }
@@ -64,6 +67,7 @@ h2 { font-size:16px; font-weight:600 }
 .cutoff { stroke:#d4deed }
 .line { fill:none; stroke:currentColor; stroke-width:2.7; stroke-linejoin:round; stroke-linecap:round }
 .line.a { stroke-dasharray:7 5 }
+.line.b { stroke-dasharray:2 5 }
 #plot circle { fill:currentColor; stroke:var(--panel); stroke-width:1.4 }
 #readout { gap:8px 20px; font-size:13px; color:var(--muted); min-height:22px }
 .fleetChart { display:flex; flex-direction:column }
@@ -87,10 +91,10 @@ h2 { font-size:16px; font-weight:600 }
 .stageText { margin:4px 0 14px 66px; font-size:12px }
 #finding,#stages>p:only-child { background:#0e1724; border-radius:6px; font-size:13px; line-height:1.7; margin-top:14px; padding:10px 12px }
 #conditions { margin-top:14px }
-.condition { grid-template-columns:1.35fr 1fr 1fr; font-size:13px; padding:10px 9px; gap:4px }
+.condition { grid-template-columns:1.45fr repeat(var(--count),1fr); font-size:13px; padding:10px 9px; gap:4px }
 .condition:not(button) { font-size:12px; color:var(--muted); padding-block:5px }
 .condition>*:not(:first-child) { text-align:right }
-.mapRow { width:100%; display:grid; grid-template-columns:125px 1fr 100px 100px; gap:16px; padding:8px; align-items:center; font-size:13px; text-align:right }
+.mapRow { width:100%; display:grid; grid-template-columns:125px 1fr repeat(var(--count),100px); gap:16px; padding:8px; align-items:center; font-size:13px; text-align:right }
 button.mapRow { background:none; border:none; border-radius:4px; border-top:1px solid var(--edge) }
 button.mapRow:hover,button.mapRow[aria-pressed=true] { background:#21364a }
 .mapRow span:first-child { text-align:left }
@@ -98,7 +102,28 @@ button.mapRow:hover,button.mapRow[aria-pressed=true] { background:#21364a }
 .track { height:4px; background:#253649; position:relative }
 .track i { position:absolute; width:9px; height:9px; border-radius:50%; background:currentColor; margin:-6px 0 0 -4px }
 .track .b { margin-top:1px }
+.track .c { margin-top:-3px }
 .details,details { margin-top:16px }
+.studyTools,.caseHead { display:flex; gap:10px; align-items:center; flex-wrap:wrap }
+.studyTools { margin:16px 0 }
+.studyTools input { flex:1 1 150px; min-width:0; accent-color:var(--c) }
+.studyTools output { width:56px; color:var(--c); text-align:right; font-weight:600 }
+.studyTools select:disabled { opacity:.5; cursor:default }
+#tailOnly[aria-pressed=true] { background:#413022; border-color:#956944; color:var(--c) }
+#tracks { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px }
+.caseRun { border:1px solid var(--edge); border-radius:8px; overflow:hidden; background:#0b1421 }
+.caseHead { justify-content:space-between; padding:10px 12px; font-size:13px }
+.caseHead b { font-weight:500 }
+.caseRun canvas { display:block; width:100%; height:auto }
+.caseInfo { color:#c7d7e9; font-size:12px; padding:10px 12px }
+#studyHint { margin-top:12px }
+#baseline { margin-top:12px; font-size:14px; color:var(--c) }
+.ablationTable th:last-child { width:19% }
+@media(max-width:820px) {
+  #tracks { grid-template-columns:1fr }
+  .caseRun canvas { max-width:460px; margin:auto }
+  .studyTools { gap:8px }
+}
 table { width:100%; border-collapse:collapse; text-align:right; font-size:14px; margin-top:8px }
 th,td { border-bottom:1px solid var(--edge); padding:10px 12px }
 tr:last-child td,tbody tr:last-child th { border-bottom:0 }
@@ -111,9 +136,13 @@ footer { font-size:12px; padding:19px 0 27px }
 @media(max-width:1100px) {
   .panel { padding:16px }
   article.panel { padding:14px }
-  article strong + strong { padding-left:9px }
-  article strong { font-size:19px }
+  article strong + strong { padding-left:4px }
+  article strong { font-size:15px }
   .filters { gap:10px }
+}
+@media(min-width:961px) and (max-width:1190px) {
+  #kpis { grid-template-columns:1fr 1fr }
+  article strong { font-size:18px }
 }
 @media(max-width:960px) {
   .grid { grid-template-columns:1fr }
@@ -153,10 +182,14 @@ footer { font-size:12px; padding:19px 0 27px }
   .stageKey span:not(:last-child)::before { width:12px }
   table { font-size:12px; table-layout:fixed }
   th,td { padding:8px 2px }
-  th:first-child { width:39% }
-  th:last-child { width:15% }
+  th:first-child { width:30% }
+  th:last-child { width:10% }
+  .condition { font-size:12px }
+  .legend { flex:1 0 100%; justify-content:space-between }
+  .legend span { flex-direction:column }
+  .legend span::before { width:40px }
   .condition { padding-inline:5px }
-  .mapRow { grid-template-columns:1.2fr 1fr 1fr; gap:5px; padding:7px 1px; font-size:12px }
+  .mapRow { grid-template-columns:1.25fr repeat(var(--count),1fr); gap:5px; padding:7px 1px; font-size:12px }
   .timeScale { display:none }
   footer { font-size:11px }
 }
@@ -164,6 +197,8 @@ footer { font-size:12px; padding:19px 0 27px }
   .panel,article.panel { padding:10px }
   article strong { font-size:15px }
   .top strong { font-size:13px }
+  table,.mapRow,.condition { font-size:10px }
+  .mapRow { gap:2px }
   .top svg { display:none }
   .filters select { padding-inline:3px }
   .filters { gap:8px }

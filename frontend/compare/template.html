@@ -16,12 +16,16 @@
   </svg>
   <strong>协同搜救</strong>
   <nav><span aria-current="page">算法对比</span><a href="offline_replay.html">离线回放 ↗</a></nav>
-  <span class="exp">EXP 06　/　384 局仿真</span>
+  <span class="exp">EXP 07　/　主实验 576 局</span>
 </div></header>
 <main class="wrap">
   <div class="heading">
     <div><h1>动态调度对比</h1><p id="subtitle"></p></div>
-    <div class="legend"><span class="a">v1.1.0 <em>逐机分配</em></span><span class="b">v1.2.0 <em>全队匹配</em></span></div>
+    <div class="legend" id="legend"></div>
+    <select id="compare" aria-label="对比版本">
+      <option value="012">全部三个版本</option><option value="12">v1.2.0 对 v1.3.0</option>
+      <option value="02">v1.1.0 对 v1.3.0</option><option value="01">v1.1.0 对 v1.2.0</option>
+    </select>
   </div>
   <section class="filters panel" aria-label="配对条件">
     <label>机队规模<select id="fleet"><option value="6">6 架</option><option value="9" selected>9 架</option><option value="12">12 架</option></select></label>
@@ -31,14 +35,15 @@
     <label class="budget">时间预算 <output id="limit" for="minutes"></output><input type="range" min="10" max="70" value="70" step="1" id="minutes"></label>
     <button id="reset">重置</button>
   </section>
-  <section id="kpis" aria-label="两版关键结果" aria-live="polite"></section>
+  <section id="kpis" aria-label="所选版本关键结果" aria-live="polite"></section>
   <div class="grid">
     <section class="panel">
       <div class="row"><h2>搜索进度</h2><div class="tabs" id="metric">
-        <button data-key="raw" aria-pressed="true">全图</button><button data-key="high" aria-pressed="false">重点区</button><button data-key="tail" aria-pressed="false">放大最后 5%</button>
+        <button data-key="raw" aria-pressed="true">全图</button><button data-key="high" aria-pressed="false">重点区</button><button data-key="tail" aria-pressed="false">最后 5%</button>
+        <button data-key="overlap" aria-pressed="false">跨机重叠</button><button data-key="revisit" aria-pressed="false">同机重访</button><button data-key="zero" aria-pressed="false">零新增航程</button>
       </div></div>
       <p class="note" id="curveHint"></p>
-      <div id="plot" tabindex="0" role="group" aria-label="覆盖率折线图，左右方向键查看各分钟数值"></div>
+      <div id="plot" tabindex="0" role="group" aria-label="搜索指标折线图，左右方向键查看各分钟数值"></div>
       <div id="readout"></div>
     </section>
     <section class="panel fleetChart">
@@ -49,15 +54,48 @@
     </section>
     <section class="panel">
       <div class="row"><h2>全图耗时拆解</h2><span class="badge" id="both"></span></div>
-      <p class="note">只取双方都搜完的同一批地图，按图计算后求均值。</p>
+      <p class="note">只取所选版本都搜完的同一批地图，按图计算后求均值。</p>
       <div id="stages"></div><p id="finding"></p><p id="batches" class="note"></p>
     </section>
     <section class="panel">
-      <div class="row"><h2>停机与烟雾的影响</h2><select id="factor" aria-label="干扰对照指标"><option value="full">按时搜完局数</option><option value="raw">全图覆盖率</option><option value="high10">前 10 分钟重点区</option><option value="overlap">跨机重叠占比</option></select></div>
+      <div class="row"><h2>停机与烟雾的影响</h2><select id="factor" aria-label="干扰对照指标"><option value="full">按时搜完局数</option><option value="raw">全图覆盖率</option><option value="high10">前 10 分钟重点区</option><option value="overlap">跨机重叠占比</option><option value="revisit">同机重访占比</option><option value="zero">零新增航程占比</option></select></div>
       <p class="note" id="factorLabel"></p>
       <div id="conditions"></div>
     </section>
   </div>
+  <section class="panel details" id="study">
+    <div class="row"><h2>航迹复盘 · U 形地图</h2><span class="badge">固定案例　2003 · 9 架 · 不停机 · 静态烟雾</span></div>
+    <p class="note">三版每 2 秒记录一次位置，隐藏返航段。这里单独控制时间，不跟随上方筛选。</p>
+    <div class="studyTools">
+      <select id="layer" aria-label="复盘图层">
+        <option value="path">按飞机看航迹</option><option value="shared">跨机重叠格</option>
+        <option value="reentered">同机重访格</option>
+      </select>
+      <select id="pilot" aria-label="高亮飞机"><option value="all">全部飞机</option></select>
+      <button id="tailOnly" aria-pressed="false">只看各自最后 5%</button>
+      <input type="range" min="0" step="2" id="studyTime" aria-label="复盘时间">
+      <output id="studyClock" for="studyTime"></output>
+    </div>
+    <div id="tracks"></div>
+    <p id="studyHint" class="note"></p>
+  </section>
+  <section class="panel details" id="ablation">
+    <div class="row">
+      <h2>拆开 v1.3.0 · 哪一步最省时？</h2>
+      <div class="tabs" id="pauseChoice" aria-label="消融实验的核实条件">
+        <button data-group="all" aria-pressed="true">全部</button>
+        <button data-group="off" aria-pressed="false">不停机</button>
+        <button data-group="on" aria-pressed="false">停机核实</button>
+      </div>
+    </div>
+    <p class="note">独立实验 · 新种子 3000–3015 · 9 架 · 第 10 分钟烟雾加重 · 70 分钟预算。每次只改一项，上方筛选不影响这里。</p>
+    <p id="baseline"></p>
+    <table class="ablationTable">
+      <thead><tr><th>相对完整版的改动</th><th>改后平均耗时</th><th>平均耗时变化</th><th>完整版更快</th></tr></thead>
+      <tbody id="effects"></tbody>
+    </table>
+    <p class="note">正值表示改完更慢，负值表示改完更快。时间只比较双方都搜完的配对，平局不算赢。固定扫掠方向只保留一种横向往返路线，其他规则不变。各项效果可能相互影响，不能相加。</p>
+  </section>
   <details class="panel" id="maps">
     <summary>逐图看结果　<span class="note" id="mapHint"></span></summary>
     <p class="note">固定机数、核实、烟雾与预算，展开全部 16 张地图。色点表示搜完时刻，未搜完则列出漏格数。点选地图可查看对应曲线。</p>
@@ -65,21 +103,26 @@
   </details>
   <section class="panel details">
     <div class="row"><h2>指标明细</h2><span class="note" id="sample"></span></div>
-    <table><thead><tr><th>指标</th><th class="a">v1.1.0</th><th class="b">v1.2.0</th><th>配对数</th></tr></thead><tbody id="metrics"></tbody></table>
+    <table><thead><tr id="headings"></tr></thead><tbody id="metrics"></tbody></table>
     <p class="note">最后两行采用同一批已搜完且全部返航的地图。配对数变化时，请勿跨行相减。</p>
   </section>
   <details class="panel" id="notes">
     <summary>实验条件与读图方法</summary>
-    <p>16 张地图各配一个种子，每张分别跑 3 档机数、2 种核实规则、2 种烟雾条件和 2 个版本。每对复用地图、先验、基地、起点、目标和烟雾场。按图等权计算，切换条件时保持当前种子。</p>
+    <p>16 张地图各配一个种子，每张分别跑 3 档机数、2 种核实规则、2 种烟雾条件和 3 个版本。每组复用地图、先验、基地、起点、目标和烟雾场。按图等权计算，切换条件时保持当前种子。</p>
     <p>总时限 70 分钟，滑杆只改变统计截止时间。轨迹每 2 秒结算，折线每分钟取样，提前结束保持终值。全图要求全部有效 20 米网格被观测，完成与返航按仿真步记录。返航要求所有已派飞机均正常飞回基地，耗尽电量降落不算。搜完地图仍可能有目标在核实。</p>
     <p>重点区是按先验排序的前 5% 有效格，同值按格号排序。重点区指标固定看第 10 分钟，恰好在烟雾加重生效前。加重时以仿真方形画布中心为圆心，半径 1 千米内烟雾系数乘 1.8，上限 0.20。静态组保留初始烟雾。</p>
     <p>每局含 12 个真实目标和 8 个假目标。停机会占用核实及真目标广播时间，不停机则即时核实。发现顺序、时刻与停机次数由实际航迹决定。跨机重叠统计已覆盖格中被两架或更多不同飞机看过的比例，包含必要交接和路过。</p>
-    <p>收尾匹配统计只看双方完成的地图。从达到 95% 起，到搜完全图之前，汇总 v1.2.0 至少产出一条匹配的决策次数。一个候选区也可能包含多个格子。该项按决策次数计数，不能用作耗时比例。</p>
+    <p>同机重访按格去重。同一架飞机的两次观测之间，至少有一次搜索采样没有看到该格才算重访。同一格可以同时有跨机重叠和同机重访，两项不能直接相加。</p>
+    <p>零新增航程按每个搜索步结算。若这一步结束时没有发现新格，整步距离计入分子，分母是所有搜索步航程，均不含返航。统计受采样间隔和同一步内的机号顺序影响，必要转场也计入。</p>
+    <p>收尾匹配统计只看所选版本都完成的地图。从达到 95% 起，到搜完全图之前，分别汇总 v1.2.0 和 v1.3.0 至少产出一条匹配的决策次数。v1.3.0 只计当前空闲飞机，即将完成任务的飞机只提供预测。一个候选区也可能包含多个格子。该项按决策次数计数，不能用作耗时比例。</p>
     <p>本实验关闭随机坠机，将电池设为 500 Wh，保留返航约束，便于观察调度。历史回放采用独立条件。图中“—”表示没有满足该行条件的配对，未完成局仍计入达标率和覆盖均值。接近 100% 的覆盖率不代表搜完。</p>
   </details>
-  <footer>实验 06　·　数据已内嵌，可离线使用　·　历史回放未参与统计</footer>
+  <footer>实验 07　·　数据已内嵌，可离线使用　·　历史回放未参与统计</footer>
 </main>
 <script type="application/json" id="dataset">{{data}}</script>
+<script type="application/json" id="caseData">{{study}}</script>
+<script type="application/json" id="holdout">{{cases}}</script>
 <script>{{metrics.js}}</script>
 <script>{{app.js}}</script>
+<script>{{study.js}}</script>
 </body></html>
