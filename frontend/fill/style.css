@@ -1,0 +1,78 @@
+:root{color-scheme:dark;--bg:#0b111c;--fg:#eff6ff;--edge:#293a50;--card:#121d2b;--dim:#a0b5cc;--mint:#60e7c6;--amber:#ffbe73;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;color:var(--fg);background:var(--bg)}
+*{box-sizing:border-box}
+body,p,h1,h2{margin:0}
+.wrap{width:min(1170px,94%);margin:auto}
+.line{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+header{border-bottom:1px solid var(--edge);background:#101928}
+header b{font-size:17px}
+nav{display:flex;gap:24px;margin-left:30px}
+nav span{line-height:60px;color:var(--mint);border-bottom:2px solid}
+a{color:var(--dim);text-decoration:none;align-self:center}
+small{margin-left:auto;font:13px Consolas,monospace;color:var(--dim)}
+.title,.sub,article .line{justify-content:space-between}
+.title{margin:22px 0 16px}
+h1{font-size:26px;letter-spacing:.04em}
+h2{font-size:20px}
+p,.legend,.examples label,.sub span,.live,.numbers,details{color:var(--dim)}
+select,button{font:inherit;border:1px solid #354960;background:#172536;color:inherit;border-radius:7px;padding:6px 12px;cursor:pointer;min-width:0;max-width:100%}
+button:hover,a:hover,select:hover{color:var(--mint);border-color:var(--mint)}
+.controls{gap:6px;max-width:100%;flex-wrap:nowrap}
+.controls button{font:22px/1.1 Arial}
+.examples{gap:8px;margin-bottom:14px}
+.examples button{font-size:13px;background:transparent;padding:4px 10px}
+.examples label{margin-left:auto}
+input{accent-color:var(--mint);cursor:pointer}
+.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+article,.take,.scroll,details,#reference{background:var(--card);border:1px solid var(--edge);border-radius:12px}
+article{padding:14px;--ink:#b4bcff}
+article+article{--ink:var(--mint)}
+article b,article select{color:var(--ink)}
+article select{background:transparent;font-weight:600;padding:4px 8px}
+article canvas{width:100%;aspect-ratio:1.54;display:block;margin:12px 0 8px;background:#0a1421;border-radius:7px}
+.live{font-size:13px}
+.numbers{margin-top:10px;border-top:1px solid var(--edge);padding-top:10px;display:grid;grid-template-columns:repeat(4,1fr);font-size:12px}
+.numbers strong{display:block;color:var(--fg);font-size:18px}
+.numbers div:last-child strong,.best td:first-child,.best td:nth-child(4),#delta{color:var(--mint)}
+.player{margin:16px 0 8px;gap:8px}
+#play{background:var(--mint);color:#072d2c;font-weight:650;width:90px}
+#time{flex:1}
+#clock{font:14px Consolas,monospace}
+.legend{gap:18px;font-size:13px}
+.legend span:nth-child(2),.legend span:nth-child(3){color:#ffd588}
+.legend span:nth-child(4){color:#ff9561}
+.legend span:nth-child(6){color:#d1b0fb}
+.take,#reference,details{margin:16px 0;padding:14px 18px}
+.take{background:#0f222b;border-color:#1d474a}
+.sub{margin-top:26px;margin-bottom:6px}
+.scroll{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right}
+td,th{padding:10px 13px;border-bottom:1px solid var(--edge)}
+th{font-size:13px;color:var(--dim);font-weight:500;background:#172535}
+td:first-child,th:first-child{text-align:left}
+td button{padding:0;background:none;border:none;border-bottom:1px dotted;border-radius:0}
+.best{background:#132f35}
+details{margin-bottom:40px}
+summary{cursor:pointer;color:var(--fg);font-weight:600}
+details p{margin-top:8px}
+@media(max-width:760px){
+.panels{grid-template-columns:1fr}
+header .line{gap:6px}
+header b{font-size:14px}
+small,header svg{display:none}
+nav{margin-left:auto;gap:10px;font-size:12px}
+nav span{line-height:50px}
+.title{margin-top:12px}
+h1{font-size:22px}
+.controls,#sample{width:100%}
+.examples label{margin-left:0}
+.legend{gap:5px 14px}
+#time{order:-1;flex-basis:100%;width:100%}
+.player select,.player button{padding:5px}
+#play{width:69px}
+#clock{font-size:12px;flex:1}
+article{padding:10px}
+.numbers strong{font-size:15px}
+article .line{gap:6px}
+article select{font-size:13px;max-width:61%}
+}
+@media(max-width:380px){#reset{display:none}.numbers{font-size:11px}.numbers strong{font-size:14px}#clock{font-size:11px}}

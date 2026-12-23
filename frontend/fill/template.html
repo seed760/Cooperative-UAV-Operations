@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>单区覆盖实验室 · 协同搜救</title>
+<link rel="icon" href="data:,">
+<style>{{style.css}}</style>
+</head>
+<body>
+<header><div class="wrap line">
+<svg width="29" height="29" viewBox="0 0 32 32" fill="none" stroke="#65e7c7" stroke-width="2"><path d="M7 7 25 25M7 25 25 7"/><circle cx="7" cy="7" r="5"/><circle cx="25" cy="7" r="5"/><circle cx="7" cy="25" r="5"/><circle cx="25" cy="25" r="5"/><rect x="12" y="12" width="8" height="8" rx="2" fill="currentColor"/></svg>
+<b>协同搜救</b><nav><a href="index.html">算法对比</a><span>单区实验</span><a href="offline_replay.html">离线回放 ↗</a></nav><small>EXP 11　 /　 v1.7.0</small>
+</div></header>
+<main class="wrap">
+<div class="line title"><div><h1>单区覆盖实验室</h1><p id="subtitle"></p></div>
+<div class="line controls"><button id="prev" aria-label="上一个区块">‹</button><select id="sample" aria-label="区块"></select><button id="next" aria-label="下一个区块">›</button></div></div>
+<div class="line examples"><button id="diag">斜长带</button><button id="fog">浓烟补扫</button><button id="exit">出口的代价</button><button id="gain">最大节省</button><button id="tiny">精确解</button><label><input type="checkbox" id="smoke" checked> 标出烟雾</label></div>
+<div class="panels"></div>
+<div class="line player"><button id="play">▶ 播放</button><button id="reset" aria-label="回到起点">↺</button>
+<input type="range" id="time" aria-label="同步飞行时间" min="0"><output id="clock"></output>
+<select id="speed" aria-label="播放倍速"><option>2×</option><option>5×</option><option selected>10×</option><option>20×</option><option>40×</option></select>
+<button id="end">看终点</button></div>
+<div class="line legend"><span>○ 起点</span><span>◆ 交接点</span><span>┄ 直线估算</span><span>● 补扫航迹</span><span>▦ 待搜格</span><span>▧ 浓烟</span><span>◯ 当前视野</span></div>
+<div class="take"><strong id="delta"></strong><p id="story"></p></div>
+<div class="line sub"><h2>这块地怎么飞</h2><span id="source"></span></div>
+<p>点击方法名称，在右图查看该路线。每种方法都从自己的候选中选合计最短的一条。</p>
+<div id="single" class="scroll"></div>
+<div id="reference" hidden></div>
+<div class="line sub"><h2>派工样本汇总</h2><select aria-label="源局停机设置" id="group"><option value="all">全部源局</option><option value="off">不停机源局</option><option value="on">停机源局</option></select></div>
+<p id="overview"></p>
+<div class="scroll" id="summary"></div>
+<details open><summary>怎么读这些数字</summary>
+<p>实飞包含从认领位置进场、扫掠和补漏。每 2 秒用飞机脚下的烟雾算视野，格心进入圆内才记覆盖。转向为单步航向变化至少 30° 的次数。橙线标出首轮航点走完后为找回漏格飞过的路。</p>
+<p>合计等于搜完时的实飞里程加上到共同交接点的直线距离。交接点是人为给定的下一站提示，虚线只用于估价。时间只计飞到全覆盖。计算耗时包含生成和试飞所有候选，会随设备负载变化。</p>
+<p>派工样本来自 v1.6 的 16 张仿真地图。每张图取 9 架、定时加烟、开关核实停机各一局，按任务大小分档取样。此处冻结烟雾，单机独立搜索，关闭核实、接力和返航。汇总按区块等权，七个教学图形另列。逐块择优包含基准候选，表示当前路线库在这些已知条件下的潜力。</p>
+</details>
+</main>
+<template id="panel">
+<article>
+<div class="line"><select aria-label="路线"></select><b></b></div>
+<canvas role="img"></canvas>
+<div class="line live"><span></span><span></span></div>
+<div class="numbers"></div>
+</article>
+</template>
+<script type="application/json" id="payload">{{cases}}</script>
+<script>{{app.js}}</script>
+</body>
+</html>
