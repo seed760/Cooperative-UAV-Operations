@@ -2910,7 +2910,7 @@ function createView(run,id) {
     find(".ellipsis").textContent=data.label;
     board.append(parent);
   } else panel.append(layerBar());
-  for (const [label,value] of [["地图",scenario.map_id],["种子",scenario.seed],["策略",({dynamic:"v1.1.0",dynamic_v1:"v1.1.0",dynamic_v2:"v1.2.0",dynamic_v3:"v1.3.0"})[data.algorithm] || data.algorithm],
+  for (const [label,value] of [["地图",scenario.map_id],["种子",scenario.seed],["策略",({dynamic:"v1.1.0",dynamic_v1:"v1.1.0",dynamic_v2:"v1.2.0",dynamic_v3:"v1.3.0",dynamic_v4:"v1.4.0",dynamic_v5:"v1.5.0"})[data.algorithm] || data.algorithm],
                                ["烟雾",scenario.smoke_condition],["停机",scenario.pause_condition]]) {
     const field=node("div");
     field.append(node("span","",label),node(label==="地图"?"strong":"b","",value??"—"));

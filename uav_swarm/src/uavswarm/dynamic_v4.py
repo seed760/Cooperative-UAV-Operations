@@ -140,7 +140,7 @@ class DynamicV4Scheduler(DynamicV3Scheduler):
             source = prev if prev is not None and prev != u.uid else None
             if self._assign_task(task, u, sim, from_uid=source,
                                  kind="handoff" if source is not None else "assignment",
-                                 reason=f"v4:{trigger}",
+                                 reason=f"{self.name.removeprefix('dynamic_')}:{trigger}",
                                  info=f"{plan.mode} eta={plan.seconds:.1f}s"):
                 self._activate(u, task.seq, plan)
                 matched.append((u.uid, task.seq))

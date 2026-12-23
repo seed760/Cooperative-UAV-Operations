@@ -1,7 +1,7 @@
 // 固定案例单独计时。画面只读取仿真逐步记录的观测结果，不根据线条猜测覆盖。
 (() => {
-  const {n, grid, dt, valid, runs} = JSON.parse($("caseData").textContent);
-  const keys = dataset.meta.versions;
+  const {n, grid, dt, valid, runs:staticRuns, pauseRuns} = JSON.parse($("caseData").textContent);
+  let runs, keys, cards;
   const colors = ["#83ccff", "#ffa283", "#d4afff", "#71e4a9", "#ff86be",
     "#ffdb70", "#adaaff", "#51e4e1", "#e2f699"];
   const slider = $("studyTime"), layer = $("layer"), pilot = $("pilot");
@@ -13,27 +13,41 @@
   const unseen = [81, 88, 109], seen = [30, 67, 85], added = [38, 133, 131];
   const overlap = [255, 164, 87], revisit = [230, 134, 214];
   let tail = false;
-  runs[keys[0]].tracks.forEach((_, i) => pilot.add(new Option(`${i} 号机`, i)));
-  $("tracks").innerHTML = keys.map((v, i) => `
-    <div class="caseRun">
-      <div class="caseHead"><strong class="${"abcd"[i]}">${v}　${names[i]}</strong><b></b></div>
-      <canvas width="${side}" height="${side}" role="img"></canvas>
-      <div class="caseInfo"></div>
-    </div>`).join("");
-  const cards = [...$("tracks").children];
-  const oldRun = runs["v1.3.0"], newRun = runs["v1.4.0"];
-  const saved = oldRun.full - newRun.full;
+  staticRuns["v1.5.0"].tracks.forEach((_, i) => pilot.add(new Option(`${i} 号机`, i)));
   const deltaCell = seconds => `<td class="${seconds < 0 ? "b" : seconds > 0 ? "c" : ""}">${seconds > 0 ? "+" : ""}${seconds} 秒</td>`;
   $("caseTimes").innerHTML = [[false,false],[false,true],[true,false],[true,true]].map(([smoke,pause]) => {
     const [pair] = select({seed:2003, fleet:9, smoke, pause});
-    const a = pair.runs["v1.3.0"], b = pair.runs["v1.4.0"];
+    const a = pair.runs["v1.4.0"], b = pair.runs["v1.5.0"];
     const title = `${smoke ? "加重" : "静态"} · ${pause ? "停机" : "不停机"}`;
-    const times = `<th scope="row">${title}</th><td class="c">${clock(a.tFull)}</td><td class="d">${clock(b.tFull)}</td>`;
+    const times = `<th scope="row">${title}</th><td class="d">${clock(a.tFull)}</td><td class="e">${clock(b.tFull)}</td>`;
     if (a.tFull === null || b.tFull === null) return `<tr>${times}<td colspan="3">未共同完成</td></tr>`;
     const early = b.t95 - a.t95, total = b.tFull - a.tFull;
     return `<tr>${times}${deltaCell(early)}${deltaCell(total - early)}${deltaCell(total)}</tr>`;
   }).join("");
-  $("caseDelta").textContent = `本局 v1.4.0 比 v1.3.0 ${saved >= 0 ? "快" : "慢"} ${clock(Math.abs(saved))}。最后 5% 用时从 ${clock(oldRun.full - oldRun.t95)} 变为 ${clock(newRun.full - newRun.t95)}。切到「同机重访」看哪些地方少飞了回头路。`;
+  function loadCase() {
+    const pause = $("scenario").value === "pause";
+    runs = pause ? pauseRuns : staticRuns;
+    keys = Object.keys(runs);
+    $("tracks").classList.toggle("duo", pause);
+    $("tracks").innerHTML = keys.map(v => {
+      const i = dataset.meta.versions.indexOf(v);
+      return `<div class="caseRun">
+        <div class="caseHead"><strong class="${"abcde"[i]}">${v}　${names[i]}</strong><b></b></div>
+        <canvas width="${side}" height="${side}" role="img"></canvas>
+        <div class="caseInfo"></div>
+      </div>`;
+    }).join("");
+    cards = [...$("tracks").children];
+    const a = runs["v1.4.0"], b = runs["v1.5.0"], saved = a.full - b.full;
+    $("caseDelta").textContent = `本局 v1.5.0 比 v1.4.0 ${saved >= 0 ? "快" : "慢"} ${clock(Math.abs(saved))}。最后 5% 用时从 ${clock(a.full - a.t95)} 变为 ${clock(b.full - b.t95)}。`;
+    [...$("caseTimes").rows].forEach((row, i) => row.classList.toggle("active", i === (pause ? 3 : 0)));
+    $("relays").innerHTML = pause ? "<span>跳到接力时刻</span>" + b.relays.map(e => {
+      const kind = e.kind === "partial" ? "拆分" : "整块";
+      return `<button data-time="${e.t_s}">${clock(e.t_s)}　${e.from_uav_id} → ${e.to_uav_id} 号机 · ${kind} ${e.cells.length} 格</button>`;
+    }).join("") : "";
+    tail = false;
+    setRange();
+  }
 
   function drawPath(ctx, track, uid, start, stop) {
     const from = start / dt, to = Math.min(stop / dt, track.length - 1);
@@ -59,17 +73,50 @@
     }
   }
 
+  function markRelay(ctx, run, relay) {
+    ctx.save();
+    const unit = side / n;
+    ctx.fillStyle = "#ffde75";
+    for (const cell of relay.cells) {
+      ctx.fillRect((cell % n)*unit, (n-1-Math.floor(cell/n))*unit, unit, unit);
+    }
+    for (const uid of [relay.from_uav_id, relay.to_uav_id]) {
+      const [x, y] = run.tracks[uid][relay.t_s / dt];
+      const px = x * unit / grid, py = side - y * unit / grid;
+      ctx.fillStyle = "#08101c";
+      ctx.strokeStyle = colors[uid];
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(px,py,15,0,2*Math.PI);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = "bold 19px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fff";
+      ctx.fillText(uid,px,py+7);
+    }
+    ctx.restore();
+  }
+
   function paint() {
     const paths = layer.value === "path", again = layer.value === "reentered";
     const label = again ? "同机重访" : "跨机重叠";
+    const relay = !tail && paths && pilot.value === "all" &&
+      runs["v1.5.0"].relays?.find(r => r.t_s === +slider.value);
+    $("relayHint").textContent = relay
+      ? `${clock(relay.t_s)} · ${relay.paused ? "停机交接" : "主动分担"}　${relay.from_uav_id} 号机将黄色的 ${relay.cells.length} 格交给 ${relay.to_uav_id} 号机。拖动时间轴看后续航迹。`
+      : "";
     pilot.disabled = !paths;
     $("studyClock").textContent = (tail ? "+" : "") + clock(+slider.value);
     $("studyHint").textContent = (paths
-      ? "每种线色代表一架飞机，圆点标出仍在搜索的飞机。选单机只过滤航迹，底图和统计始终按全队计算。"
+      ? "每种线色代表一架飞机，圆点表示尚未返航的飞机，含停机核实。选单机只过滤航迹，底图和统计始终按全队计算。"
       : `${again ? "粉" : "橙"}色表示${label}格，每格只记第一次发生的时刻。`) +
       (tail ? "各版从自己的 95% 时刻开始，青绿色是此后补上的格子，重叠和重访也只数此后首次发生的格子。"
         : "灰色是未搜格，蓝色是已搜格。重叠或重访占比的分母为当时已覆盖格数。") +
       "各版搜完即定格。";
+    for (const b of $("relays").querySelectorAll("button")) {
+      b.setAttribute("aria-pressed", !tail && +b.dataset.time === +slider.value);
+    }
     keys.forEach((v, i) => {
       const run = runs[v], start = tail ? run.t95 : 0;
       const stop = Math.min(run.full, start + +slider.value);
@@ -91,7 +138,12 @@
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, side, side);
       ctx.drawImage(base, 0, 0, side, side);
-      if (paths) run.tracks.forEach((track, uid) => drawPath(ctx, track, uid, start, stop));
+      if (paths) run.tracks.forEach((track, uid) => {
+        ctx.globalAlpha = relay && v === "v1.5.0" && uid !== relay.from_uav_id && uid !== relay.to_uav_id ? .32 : 1;
+        drawPath(ctx, track, uid, start, stop);
+      });
+      ctx.globalAlpha = 1;
+      if (relay && v === "v1.5.0") markRelay(ctx, run, relay);
       card.querySelector("b").textContent = (stop === run.full ? "搜完 " : "") + clock(stop);
       const text = tail
         ? `收尾 ${clock(stop - start)}　补 ${fresh} 格　新增${label} ${marked} 格`
@@ -109,7 +161,31 @@
   }
   $("tailOnly").onclick = () => { tail = !tail; setRange(); };
   slider.oninput = layer.onchange = pilot.onchange = paint;
-  setRange();
+  $("scenario").onchange = loadCase;
+  $("relays").onclick = e => {
+    if (!e.target.dataset.time) return;
+    layer.value = "path";
+    pilot.value = "all";
+    if (tail) { tail = false; setRange(); }
+    slider.value = e.target.dataset.time;
+    paint();
+  };
+  loadCase();
+})();
+
+(() => {
+  const cases = JSON.parse($("v5ablation").textContent);
+  const changes = [["share_work","主动分担"],["pause_decision","停机交接决策"],["next_area","出口前瞻"]];
+  $("v5effects").innerHTML = changes.map(([feature, label]) => {
+    const key = "without_" + feature, full = "v1.5.0";
+    const both = cases.filter(c => Number.isFinite(c[key]) && Number.isFinite(c[full]));
+    if (!both.length) return `<tr><th>${label}</th><td colspan="4">无共同完成配对</td></tr>`;
+    const mean = k => both.reduce((a,c) => a + c[k], 0) / both.length;
+    const delta = mean(key) - mean(full);
+    const wins = both.filter(c => c[key] > c[full]).length;
+    return `<tr><th scope="row">${label}</th><td>${clock(mean(full))}</td><td>${clock(mean(key))}</td>
+      <td class="${delta > 0 ? "c" : "b"}">${delta > 0 ? "+" : ""}${fmt(delta,2)} 秒</td><td>${wins} / ${both.length}</td></tr>`;
+  }).join("");
 })();
 
 (() => {
