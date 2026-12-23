@@ -4,17 +4,44 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE.parents[1] / "uav_swarm/experiments/exp07_paired/runs.json"
+V14 = "v1.4.0"
+
+
+def add_v14(dataset, study):
+    extra = json.loads(DATA.with_name("runs_v14.json").read_bytes())
+    replay = json.loads(DATA.with_name("u2003_v14.json").read_bytes())
+    if extra["version"] != V14 or replay["version"] != V14:
+        raise ValueError("补跑版本错误")
+    if len(dataset["pairs"]) != 192 or len(extra["pairs"]) != 192:
+        raise ValueError("实验 07 需要 192 组完整配对")
+    for pair, row in zip(dataset["pairs"], extra["pairs"]):
+        if {k: v for k, v in pair.items() if k != "runs"} != {
+                k: v for k, v in row.items() if k != "result"}:
+            raise ValueError(f"v1.4.0 配对条件不一致，种子 {pair['seed']}")
+        pair["runs"][V14] = row["result"]
+    dataset["meta"]["versions"].append(V14)
+    fixed, = (p for p in dataset["pairs"] if p["seed"] == 2003 and p["fleet"] == 9
+              and not p["pause"] and not p["smoke"])
+    if fixed["digest"] != study["digest"] or any(
+            replay[k] != study[k] for k in ("digest", "n", "grid", "dt", "valid")):
+        raise ValueError("U 形回放的场景或网格不一致")
+    study["runs"][V14] = replay["run"]
+    for version, run in study["runs"].items():
+        result = fixed["runs"][version]
+        if (run["t95"], run["full"]) != (result["t95"], result["tFull"]):
+            raise ValueError(f"{version} 回放时间与配对实验不一致")
 
 
 def build():
     dataset = json.loads(DATA.read_text(encoding="utf-8"))
     if dataset["meta"]["versions"] != ["v1.1.0", "v1.2.0", "v1.3.0"]:
         raise ValueError("缺少实验 07 的动态调度版本")
+    study = json.loads(DATA.with_name("u2003.json").read_bytes())
+    add_v14(dataset, study)
     data = json.dumps(dataset, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     html = (HERE / "template.html").read_text(encoding="utf-8")
     for name in ("style.css", "metrics.js", "app.js", "study.js"):
         html = html.replace("{{" + name + "}}", (HERE / name).read_text(encoding="utf-8"))
-    study = json.loads(DATA.with_name("u2003.json").read_bytes())
     html = html.replace("{{study}}", json.dumps(study, separators=(",", ":")).replace("<", r"\u003c"))
     # 独立的消融表只用全覆盖时刻，不重复内嵌所有轨迹采样。
     holdout = json.loads(DATA.with_name("holdout.json").read_bytes())

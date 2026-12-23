@@ -6,7 +6,26 @@ const data = require("../../uav_swarm/experiments/exp07_paired/runs.json");
 const study = require("../../uav_swarm/experiments/exp07_paired/u2003.json");
 const holdout = require("../../uav_swarm/experiments/exp07_paired/holdout.json");
 const comparison = require("./metrics.js");
-const {select, stats, point} = comparison(data);
+const extension = require("../../uav_swarm/experiments/exp07_paired/runs_v14.json");
+const replay = require("../../uav_swarm/experiments/exp07_paired/u2003_v14.json");
+const original = [...data.meta.versions];
+assert.deepEqual(original, ["v1.1.0", "v1.2.0", "v1.3.0"]);
+assert.equal(extension.version, "v1.4.0");
+assert.equal(extension.pairs.length, 192);
+assert.equal(data.pairs.length, extension.pairs.length);
+data.meta.versions.push(extension.version);
+data.pairs.forEach(({runs, ...conditions}, i) => {
+  const {result, ...actual} = extension.pairs[i];
+  assert.deepEqual(actual, conditions);
+  assert.equal(result.samples.at(-1)[0] === conditions.valid, result.tFull !== null);
+  assert.equal(result.samples.length, Math.ceil(result.end / 60) + 1);
+  if (!conditions.pause) assert.equal(result.samples.at(-1)[4], 0);
+  runs[extension.version] = result;
+});
+assert.equal(replay.version, extension.version);
+for (const k of ["digest", "n", "grid", "dt", "valid"]) assert.deepEqual(replay[k], study[k]);
+study.runs[replay.version] = replay.run;
+const {select, stats, point} = comparison(data, original);
 const page = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
 const embedded = page.match(/<script type="application\/json" id="dataset">(.+?)<\/script>/s);
 assert.deepEqual(JSON.parse(embedded[1]), data);
@@ -19,7 +38,7 @@ for (const name of ["app.js", "metrics.js", "study.js", "style.css"]) {
   const normalize = s => s.replaceAll("\r\n", "\n");
   assert.ok(normalize(page).includes(normalize(fs.readFileSync(path.join(__dirname, name), "utf8"))));
 }
-assert.deepEqual(data.meta.versions, ["v1.1.0", "v1.2.0", "v1.3.0"]);
+assert.deepEqual(data.meta.versions, ["v1.1.0", "v1.2.0", "v1.3.0", "v1.4.0"]);
 assert.deepEqual(data.meta.columns, ["covered","priority","shared","km","pauses","sent","verified",
   "searchKm","zeroKm","reentered"]);
 const selected = {fleet:9, pause:true, smoke:true};
@@ -40,6 +59,12 @@ assert.equal(point(group[0],"v1.1.0",44).home,false);
 assert.equal(point(group[0],"v1.1.0",45).home,true);
 const [u] = select({seed:2003, fleet:9, smoke:false, pause:false});
 assert.equal(study.digest, u.digest);
+const uavTimes = data.pairs.filter(p=>p.seed===2003 && p.fleet===9).map(p=>{
+  const a=p.runs["v1.3.0"], b=p.runs["v1.4.0"];
+  return [p.smoke, p.pause, b.t95-a.t95, b.tFull-a.tFull];
+});
+assert.deepEqual(uavTimes, [[false,false,-134,-460],[false,true,-6,-132],
+  [true,false,-100,-118],[true,true,-136,66]]);
 assert.equal(new Set(study.valid).size, u.valid);
 for (const v of data.meta.versions) {
   const r = study.runs[v], result = u.runs[v];
@@ -54,7 +79,9 @@ for (const v of data.meta.versions) {
     });
   }
 }
-for (const ids of ["012","01","02","12"]) {
+const choices = [...page.match(/<select id="compare".*?<\/select>/s)[0].matchAll(/value="(\d+)"/g)].map(m => m[1]);
+assert.deepEqual(choices, ["23","0123","13","03","012","12","02","01"]);
+for (const ids of choices) {
   const chosen = [...ids].map(i => data.meta.versions[i]);
   const {stats, curve} = comparison(data, chosen);
   for (const fleet of [6,9,12]) for (const smoke of [true,false]) for (const pause of [true,false]) {
@@ -75,4 +102,4 @@ for (const ids of ["012","01","02","12"]) {
     }
   }
 }
-console.log("Exp07 and U2003 match. All 4 selections × 12 groups × 61 deadlines passed.");
+console.log("Exp07 and U2003 match. All 8 selections × 12 groups × 61 deadlines passed.");

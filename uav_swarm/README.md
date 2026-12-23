@@ -143,4 +143,5 @@ v1.4.0 在 `dynamic_v4` 中保留 v1.3.0 的事件驱动全队匹配，并增加
 - 配对实验：`python run_v14_comparison.py --workers 4`
 - 数据：`experiments/exp08_paired/runs.json`
 - 设计与结果：`..\docs\12_动态协同调度V4与自适应扫掠实验.md`
-- 离线对比页：双击 `..\frontend\v14_compare.html`
+- 双击 `..\frontend\index.html` 查看实验 07 的四版对照与 U 形地图 2003 的航迹复盘。实验 08 的独立 32 组保留在 `..\frontend\v14_compare.html`。
+- 从本目录执行 `python extend_exp07_v14.py --workers 4`，再执行 `python ../frontend/compare/build.py` 重建四版页面。补跑只写入 `experiments/exp07_paired/runs_v14.json` 和 `u2003_v14.json`，原始三版数据保持不变。

@@ -23,6 +23,18 @@ h1 { font-size:26px; letter-spacing:.04em; font-weight:650 }
 .heading p { font-size:13px; margin-top:3px }
 .a { color:var(--a) }
 .c { color:var(--c) }
+.d { color:#87ceff }
+.intro { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; margin:0 0 14px; font-size:13px; color:var(--muted) }
+.intro a,details a,#caseDelta { color:#87ceff }
+#caseDelta { font-size:13px; margin-top:8px }
+#study { scroll-margin-top:12px }
+.four .legend { gap:13px }
+.four #kpis { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.four .grid { grid-template-columns:minmax(0,1.5fr) minmax(410px,1fr) }
+.four .condition { padding-inline:4px }
+.legend .c::before { border-top-style:dashed }
+.line.c { stroke-dasharray:12 4 }
+.track .d { margin-top:4px }
 #compare { font-size:13px; color:var(--text) }
 .legend .b::before { border-top-style:dotted }
 .legend { gap:24px; font-weight:650 }
@@ -110,16 +122,23 @@ button.mapRow:hover,button.mapRow[aria-pressed=true] { background:#21364a }
 .studyTools output { width:56px; color:var(--c); text-align:right; font-weight:600 }
 .studyTools select:disabled { opacity:.5; cursor:default }
 #tailOnly[aria-pressed=true] { background:#413022; border-color:#956944; color:var(--c) }
-#tracks { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px }
+#tracks { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px }
 .caseRun { border:1px solid var(--edge); border-radius:8px; overflow:hidden; background:#0b1421 }
 .caseHead { justify-content:space-between; padding:10px 12px; font-size:13px }
 .caseHead b { font-weight:500 }
 .caseRun canvas { display:block; width:100%; height:auto }
 .caseInfo { color:#c7d7e9; font-size:12px; padding:10px 12px }
 #studyHint { margin-top:12px }
+#study h3 { margin:18px 0 0; padding-top:16px; border-top:1px solid var(--edge); color:var(--text); font-size:15px; font-weight:600 }
+.caseTimes td:last-child { font-weight:600 }
+.caseTimes td.b { color:var(--b) }
+.caseTimes td.c { color:var(--c) }
 #baseline { margin-top:12px; font-size:14px; color:var(--c) }
 .ablationTable th:last-child { width:19% }
-@media(max-width:820px) {
+@media(max-width:1150px) {
+  #tracks { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:620px) {
   #tracks { grid-template-columns:1fr }
   .caseRun canvas { max-width:460px; margin:auto }
   .studyTools { gap:8px }
@@ -145,7 +164,7 @@ footer { font-size:12px; padding:19px 0 27px }
   article strong { font-size:18px }
 }
 @media(max-width:960px) {
-  .grid { grid-template-columns:1fr }
+  .grid,.four .grid { grid-template-columns:1fr }
   #kpis { grid-template-columns:1fr 1fr }
   .filters { grid-template-columns:repeat(4,1fr) }
   .budget { grid-column:span 3 }
@@ -184,9 +203,20 @@ footer { font-size:12px; padding:19px 0 27px }
   th,td { padding:8px 2px }
   th:first-child { width:30% }
   th:last-child { width:10% }
+  .caseTimes th:first-child { width:21% }
+  .caseTimes th:last-child { width:16% }
+  .caseTimes { font-size:clamp(10px,2.75vw,12px); overflow-wrap:anywhere }
+  .caseTimes td,.caseTimes th { padding-inline:1px }
   .condition { font-size:12px }
   .legend { flex:1 0 100%; justify-content:space-between }
   .legend span { flex-direction:column }
+  .four .legend { gap:8px; display:grid; grid-template-columns:repeat(2,1fr) }
+  .four .condition,.four .mapRow,.four table { font-size:11px }
+  .four .condition { padding-inline:0; gap:2px }
+  .four .condition small { font-size:10px }
+  .four td,.four th { overflow-wrap:anywhere }
+  .four .mapRow { gap:2px }
+  .four .mapRow b { overflow-wrap:anywhere }
   .legend span::before { width:40px }
   .condition { padding-inline:5px }
   .mapRow { grid-template-columns:1.25fr repeat(var(--count),1fr); gap:5px; padding:7px 1px; font-size:12px }
@@ -197,7 +227,7 @@ footer { font-size:12px; padding:19px 0 27px }
   .panel,article.panel { padding:10px }
   article strong { font-size:15px }
   .top strong { font-size:13px }
-  table,.mapRow,.condition { font-size:10px }
+  table,.mapRow,.condition,.four .condition,.four .mapRow,.four table { font-size:10px }
   .mapRow { gap:2px }
   .top svg { display:none }
   .filters select { padding-inline:3px }

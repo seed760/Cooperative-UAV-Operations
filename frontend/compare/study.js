@@ -16,11 +16,24 @@
   runs[keys[0]].tracks.forEach((_, i) => pilot.add(new Option(`${i} 号机`, i)));
   $("tracks").innerHTML = keys.map((v, i) => `
     <div class="caseRun">
-      <div class="caseHead"><strong class="${"abc"[i]}">${v}　${names[i]}</strong><b></b></div>
+      <div class="caseHead"><strong class="${"abcd"[i]}">${v}　${names[i]}</strong><b></b></div>
       <canvas width="${side}" height="${side}" role="img"></canvas>
       <div class="caseInfo"></div>
     </div>`).join("");
   const cards = [...$("tracks").children];
+  const oldRun = runs["v1.3.0"], newRun = runs["v1.4.0"];
+  const saved = oldRun.full - newRun.full;
+  const deltaCell = seconds => `<td class="${seconds < 0 ? "b" : seconds > 0 ? "c" : ""}">${seconds > 0 ? "+" : ""}${seconds} 秒</td>`;
+  $("caseTimes").innerHTML = [[false,false],[false,true],[true,false],[true,true]].map(([smoke,pause]) => {
+    const [pair] = select({seed:2003, fleet:9, smoke, pause});
+    const a = pair.runs["v1.3.0"], b = pair.runs["v1.4.0"];
+    const title = `${smoke ? "加重" : "静态"} · ${pause ? "停机" : "不停机"}`;
+    const times = `<th scope="row">${title}</th><td class="c">${clock(a.tFull)}</td><td class="d">${clock(b.tFull)}</td>`;
+    if (a.tFull === null || b.tFull === null) return `<tr>${times}<td colspan="3">未共同完成</td></tr>`;
+    const early = b.t95 - a.t95, total = b.tFull - a.tFull;
+    return `<tr>${times}${deltaCell(early)}${deltaCell(total - early)}${deltaCell(total)}</tr>`;
+  }).join("");
+  $("caseDelta").textContent = `本局 v1.4.0 比 v1.3.0 ${saved >= 0 ? "快" : "慢"} ${clock(Math.abs(saved))}。最后 5% 用时从 ${clock(oldRun.full - oldRun.t95)} 变为 ${clock(newRun.full - newRun.t95)}。切到「同机重访」看哪些地方少飞了回头路。`;
 
   function drawPath(ctx, track, uid, start, stop) {
     const from = start / dt, to = Math.min(stop / dt, track.length - 1);

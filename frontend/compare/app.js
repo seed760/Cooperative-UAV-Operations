@@ -3,15 +3,16 @@ const $ = id => document.getElementById(id);
 const dataset = JSON.parse($("dataset").textContent);
 const {select, point} = comparison(dataset);
 let versions, classes, stats, curve;
-const names = ["逐机分配", "全队匹配", "联合选路"];
+const names = ["逐机分配", "全队匹配", "联合选路", "自适应扫掠"];
 function chooseVersions() {
   const ids = [...$("compare").value].map(Number);
   versions = ids.map(i => dataset.meta.versions[i]);
-  classes = ids.map(i => ["a","b","c"][i]);
+  classes = ids.map(i => "abcd"[i]);
   ({stats, curve} = comparison(dataset, versions));
   $("legend").innerHTML = ids.map((i,k) =>
     `<span class="${classes[k]}">${versions[k]} <em>${names[i]}</em></span>`).join("");
   document.documentElement.style.setProperty("--count", versions.length);
+  document.body.classList.toggle("four", versions.length === 4);
 }
 const shapes = ["矩形", "L 形", "T 形", "U 形", "十字", "哑铃", "楔形", "星形",
   "靴形", "海岸", "峡谷", "双叶", "C 形", "箭头", "不规则", "矩形 II"];
@@ -124,7 +125,7 @@ function renderTimes(s, minute) {
        <p class="stageText">前 95% 用时 ${clock(v.t95)}　·　最后 5% 用时 ${clock(v.tail)}</p>`).join("");
   const [a, b] = s.versions.slice(-2);
   const compare = d => Math.abs(d) < .5 ? "相近" : `${d > 0 ? "多" : "少"}用 ${fmt(Math.abs(d))} 秒`;
-  $("finding").textContent = `${b.version} 相比 ${a.version}，前 95% ${compare(b.t95 - a.t95)}，最后 5% ${compare(b.tail - a.tail)}。`;
+  $("finding").textContent = `${b.version} 相比 ${a.version}，平均搜完${compare(b.tFull - a.tFull)}。前 95% ${compare(b.t95 - a.t95)}，最后 5% ${compare(b.tail - a.tail)}。`;
 }
 
 function renderFactors(f, minute) {
@@ -234,7 +235,7 @@ $("plot").onkeydown = e => {
   }
 };
 $("reset").onclick = () => {
-  for (const [id, value] of Object.entries({compare:"012",fleet:9,seed:0,pause:1,smoke:1,minutes:70,target:"home",factor:"full"})) $(id).value = value;
+  for (const [id, value] of Object.entries({compare:"23",fleet:9,seed:0,pause:1,smoke:1,minutes:70,target:"home",factor:"full"})) $(id).value = value;
   chooseMetric("raw");
   render();
 };
