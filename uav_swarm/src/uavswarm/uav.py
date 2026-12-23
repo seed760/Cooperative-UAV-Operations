@@ -37,12 +37,14 @@ class UAV:
         self.waypoints = []       # 区域内的块 id，按之字顺序
         self.region = []
         self.verify_cand = None
+        self.pending_checks = []
         self.verify_timer = 0.0
         self.verify_start = 0.0
         self.broadcast_timer = 0.0
 
         self.distance = 0.0
         self.land_time = None
+        self.landing_reason = None
         self.crash_time = None
         self.traj = [(self.x, self.y)]
         self.n_verified = 0
@@ -132,6 +134,7 @@ class UAV:
             if math.hypot(bx - self.x, by - self.y) < 20:
                 self.state = "LANDED"
                 self.land_time = sim.t
+                self.landing_reason = "rtl"
                 sim.on_landed(self, "rtl")
         elif self.state == "SEARCH":
             self._step_search(dt, world, sim)
@@ -141,11 +144,14 @@ class UAV:
             self.battery = 0.0
             self.state = "LANDED"
             self.land_time = sim.t
+            self.landing_reason = "battery_depleted"
             sim.on_landed(self, "battery_depleted")
         elif self.battery / self.battery0 < 0.15 and self.state == "SEARCH":
             self._switch_rtl(sim, reason="battery_low")
         if self.state == "SEARCH" and sim.should_return_safety(self):
             self._switch_rtl(sim, reason="return_safety_margin")
+        if self.state == "SEARCH" and self.pending_checks:
+            self._check_candidates(world, sim)
 
         self.traj.append((self.x, self.y))
 
@@ -188,9 +194,9 @@ class UAV:
         sim.on_covered(new_flat)
 
         if found and self.verify_enabled:
-            if sim.on_candidate_found(self, found[0]):
-                self._start_verify(found[0], world, sim)
-                sim.on_verify_started(self, found[0])
+            # 同一视场可能揭示多个点。动态策略全部处理，历史基线保留旧语义。
+            self.pending_checks.extend(found if sim.scheduler is not None else found[:1])
+            if self._check_candidates(world, sim):
                 return
 
         if isinstance(wp, int):
@@ -211,6 +217,15 @@ class UAV:
         sim.on_return_start(self, reason)
 
     # ------------------------------------------------------------------ 核实
+
+    def _check_candidates(self, world, sim):
+        while self.pending_checks:
+            cand = self.pending_checks.pop(0)
+            if sim.on_candidate_found(self, cand):
+                self._start_verify(cand, world, sim)
+                sim.on_verify_started(self, cand)
+                return True
+        return False
 
     def _verify_time(self, s, beta):
         cfg = self._cfg

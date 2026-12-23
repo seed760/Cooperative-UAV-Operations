@@ -211,6 +211,7 @@ canvas { width:100%; height:100%; position:absolute; inset:0; cursor:crosshair }
     </svg>
     <h1>无人机搜救 · 协同回放</h1>
     <span class="tag" id="demo">真实仿真 Demo · 非正式汇总</span>
+    <a href="index.html" style="color:var(--aqua)">算法对比 ↗</a>
     <button id="switch" hidden></button>
     <button id="import" class="push" title="选择一份或多份回放 JSON">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>导入回放
@@ -2909,7 +2910,7 @@ function createView(run,id) {
     find(".ellipsis").textContent=data.label;
     board.append(parent);
   } else panel.append(layerBar());
-  for (const [label,value] of [["地图",scenario.map_id],["种子",scenario.seed],["策略",data.algorithm],
+  for (const [label,value] of [["地图",scenario.map_id],["种子",scenario.seed],["策略",({dynamic:"v1.1.0",dynamic_v1:"v1.1.0",dynamic_v2:"v1.2.0"})[data.algorithm] || data.algorithm],
                                ["烟雾",scenario.smoke_condition],["停机",scenario.pause_condition]]) {
     const field=node("div");
     field.append(node("span","",label),node(label==="地图"?"strong":"b","",value??"—"));

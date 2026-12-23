@@ -135,25 +135,35 @@ def _min_cost_flow_tuple(n_uav, n_reg, allowed_edges, max_edges):
     n_nodes = sink + 1
     adj = [[] for _ in range(n_nodes)]
 
+    # 反向边会抵消先前的代价。浮点反复相消可能把零环误判为负环，
+    # 导致 parent 链永远回不到源点。每一维的二进制浮点分母都是 2 的幂，
+    # 分别通分后用整数松弛，保留输入精度及字典序，无需选舍入阈值。
+    def exact_units(values):
+        ratios = [float(x).as_integer_ratio() for x in values]
+        scale = max((d for _, d in ratios), default=1)
+        return [n * (scale // d) for n, d in ratios]
+
     def add_edge(u, v, cap, c1, c2, tag=None):
-        forward = [v, len(adj[v]), cap, float(c1), float(c2), tag]
-        backward = [u, len(adj[u]), 0, -float(c1), -float(c2), None]
+        forward = [v, len(adj[v]), cap, c1, c2, tag]
+        backward = [u, len(adj[u]), 0, -c1, -c2, None]
         adj[u].append(forward)
         adj[v].append(backward)
 
     for i in range(n_uav):
-        add_edge(source, uav0 + i, 1, 0.0, 0.0)
-    for (i, j, c1, c2) in allowed_edges:
+        add_edge(source, uav0 + i, 1, 0, 0)
+    work = exact_units(e[2] for e in allowed_edges)
+    costs = exact_units(e[3] for e in allowed_edges)
+    for (i, j, _, _), c1, c2 in zip(allowed_edges, work, costs):
         add_edge(uav0 + i, reg0 + j, 1, c1, c2, tag=(i, j))
     for j in range(n_reg):
-        add_edge(reg0 + j, sink, 1, 0.0, 0.0)
+        add_edge(reg0 + j, sink, 1, 0, 0)
 
     flow = 0
     while flow < max_edges:
         dist = [None] * n_nodes
         parent_v = [-1] * n_nodes
         parent_e = [-1] * n_nodes
-        dist[source] = (0.0, 0.0)
+        dist[source] = (0, 0)
         for _ in range(n_nodes - 1):
             changed = False
             for u in range(n_nodes):
@@ -175,10 +185,12 @@ def _min_cost_flow_tuple(n_uav, n_reg, allowed_edges, max_edges):
         if dist[sink] is None:
             break
         v = sink
+        seen = set()
         while v != source:
             u = parent_v[v]
-            if u < 0:
-                break
+            if u < 0 or v in seen:
+                raise RuntimeError("匹配器增广路径缺失或含环")
+            seen.add(v)
             ei = parent_e[v]
             e = adj[u][ei]
             e[2] -= 1

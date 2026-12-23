@@ -22,14 +22,13 @@ class Simulation:
 
         self.terrain = Terrain(cfg, self.rng, shape_index=shape_index).generate()
         self.world = World(self.terrain, cfg)
-        if policy_name == "dynamic_v2":
-            self.world.enable_visit_tracking()
         self.blocks = BlockGrid(self.world,
                                 step=float(cfg["policy"]["block_m"]),
                                 lane_step=int(cfg["policy"]["lane_step"]))
         self.policy = make_policy(policy_name, cfg)
-        self.scheduler = (self.policy
-                          if policy_name in ("dynamic", "dynamic_v2") else None)
+        self.scheduler = self.policy if getattr(self.policy, "is_scheduler", False) else None
+        self.smoke_schedule = self.scheduler.smoke_schedule if self.scheduler else []
+        self.smoke_idx = 0
 
         self.t = 0.0
         self.dt = float(cfg["sim"]["dt"])
@@ -40,7 +39,7 @@ class Simulation:
         self.stop_eps = float(cfg["policy"]["stop_eps"])
         self.mission_complete = False
         self.crash_done = False
-        self.events = ([] if (policy_name in ("dynamic", "dynamic_v2")
+        self.events = ([] if (self.scheduler is not None
                               or recorder is not None) else None)
 
         n = int(cfg["scenario"]["n_uav"])
@@ -61,7 +60,7 @@ class Simulation:
             for u in self.uavs:
                 ids = self.policy.claim_band(u, self)
                 u.set_region(ids, self.blocks)
-        elif policy_name in ("dynamic", "dynamic_v2"):
+        elif self.scheduler is not None:
             self.scheduler.setup(self)
         else:
             if policy_name == "region":
@@ -104,7 +103,7 @@ class Simulation:
     # ------------------------------------------------------------------ 区域
 
     def assign_region(self, uav):
-        if self.policy_name in ("dynamic", "dynamic_v2"):
+        if self.scheduler is not None:
             return self.scheduler.assign_region(uav, self)
         if uav.waypoints:
             return True
@@ -159,7 +158,7 @@ class Simulation:
         return True
 
     def release_region(self, uav, force=False, reason=None):
-        if self.policy_name in ("dynamic", "dynamic_v2"):
+        if self.scheduler is not None:
             self.scheduler.release_uav(
                 uav, self, reason=reason or ("verify_pause" if not force else "release"))
             uav.clear_region()
@@ -176,7 +175,7 @@ class Simulation:
         rows, cols = np.divmod(flat, self.world.n)
         ids = self.blocks.cell_to_block[rows, cols]
         ids = np.unique(ids[ids >= 0])
-        if self.policy_name in ("dynamic", "dynamic_v2"):
+        if self.scheduler is not None:
             new_ids = ids[~self.blocks.done[ids]]
             self.blocks.done[ids] = True
             if len(new_ids):
@@ -190,41 +189,41 @@ class Simulation:
     # ------------------------------------------------------------------ 动态挂钩
 
     def on_block_done(self, b):
-        if self.policy_name in ("dynamic", "dynamic_v2"):
+        if self.scheduler is not None:
             self.scheduler.on_blocks_done([int(b)], self)
 
     def on_candidate_found(self, uav, cand):
-        if self.policy_name in ("dynamic", "dynamic_v2"):
+        if self.scheduler is not None:
             return self.scheduler.on_candidate_found(uav, cand, self)
         self.release_region(uav, force=False)
         return True
 
     def on_verify_started(self, uav, cand):
-        if self.policy_name in ("dynamic", "dynamic_v2"):
+        if self.scheduler is not None:
             self.scheduler.on_verify_started(uav, cand, self)
 
     def on_verify_resolved(self, uav, cand, real):
-        if self.policy_name in ("dynamic", "dynamic_v2"):
+        if self.scheduler is not None:
             self.scheduler.on_verify_resolved(uav, cand, real, self)
 
     def on_broadcast_done(self, uav):
-        if self.policy_name in ("dynamic", "dynamic_v2"):
+        if self.scheduler is not None:
             self.scheduler.on_broadcast_done(uav, self)
 
     def on_return_start(self, uav, reason):
-        if self.policy_name in ("dynamic", "dynamic_v2"):
+        if self.scheduler is not None:
             self.scheduler.on_return_start(uav, reason, self)
 
     def on_landed(self, uav, reason):
-        if self.policy_name in ("dynamic", "dynamic_v2"):
+        if self.scheduler is not None:
             self.scheduler.on_landed(uav, reason, self)
 
     def on_mission_complete(self):
-        if self.policy_name in ("dynamic", "dynamic_v2"):
+        if self.scheduler is not None:
             self.scheduler.on_mission_complete(self)
 
     def should_return_safety(self, uav):
-        if self.policy_name in ("dynamic", "dynamic_v2"):
+        if self.scheduler is not None:
             return self.scheduler.needs_safety_return(uav)
         return False
 
@@ -235,7 +234,7 @@ class Simulation:
         if not alive:
             return
         u = alive[int(self.rng.integers(0, len(alive)))]
-        if self.policy_name in ("dynamic", "dynamic_v2"):
+        if self.scheduler is not None:
             u.clear_region()
             u.state = "CRASHED"
             u.crash_time = self.t
@@ -250,7 +249,7 @@ class Simulation:
         """预计剩余人数 < 阈值就收工。N_hat 越大，越接近满覆盖。"""
         if self.mission_complete:
             return
-        if self.policy_name in ("dynamic", "dynamic_v2"):
+        if self.scheduler is not None:
             if self.scheduler.is_completion_reached(self):
                 self.scheduler.completion_time = float(self.t)
                 self.mission_complete = True
@@ -286,8 +285,21 @@ class Simulation:
             u.update(self.dt, self.world, self)
         self.t += self.dt
 
-        if self.policy_name in ("dynamic", "dynamic_v2"):
-            self.scheduler.on_step(self)
+        if self.scheduler is not None:
+            changed = False
+            while self.smoke_idx < len(self.smoke_schedule):
+                spec = self.smoke_schedule[self.smoke_idx]
+                if self.t < float(spec.get("t_s", 0.0)):
+                    break
+                region, cx, cy, radius, factor = self.world.apply_smoke_change(spec)
+                self.smoke_revision += 1
+                self.smoke_idx += 1
+                changed = True
+                message = (f"t={float(spec.get('t_s', self.t)):g}s "
+                           f"center=({cx:.0f},{cy:.0f})m radius={radius:.0f}m "
+                           f"factor={factor:.2f} cells={int(region.sum())}; ")
+                self.scheduler.on_smoke_change(self, region, message)
+            self.scheduler.on_step(self, smoke_changed=changed)
 
         if not self.crash_done and self.t >= self.crash_time:
             self._maybe_crash()

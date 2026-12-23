@@ -109,6 +109,7 @@ class Task:
 
 class DynamicScheduler:
     name = "dynamic"
+    is_scheduler = True
     release_on_verify = True
 
     def __init__(self, cfg):
@@ -158,7 +159,6 @@ class DynamicScheduler:
         self.smoke_schedule = sorted(
             [dict(s) for s in (self.cfg_dyn.get("smoke_changes") or [])],
             key=lambda s: float(s.get("t_s", 0.0)))
-        self.smoke_idx = 0
         self.next_replan_t = 0.0
 
         self.sim = None
@@ -1257,14 +1257,8 @@ class DynamicScheduler:
                 u.land_time = sim.t
                 self.on_landed(u, "standby_mission_complete", sim)
 
-    def on_step(self, sim):
-        changed = False
-        while (self.smoke_idx < len(self.smoke_schedule)
-               and sim.t >= float(self.smoke_schedule[self.smoke_idx].get("t_s", 0.0))):
-            self._apply_smoke_change(self.smoke_schedule[self.smoke_idx], sim)
-            self.smoke_idx += 1
-            changed = True
-        if changed:
+    def on_step(self, sim, smoke_changed=False):
+        if smoke_changed:
             self.stats["replans"] += 1
             self._rebalance(sim, trigger="smoke_change")
         if self.replan_period_s > 0 and sim.t >= self.next_replan_t:
@@ -1274,28 +1268,10 @@ class DynamicScheduler:
                 self.next_replan_t += self.replan_period_s
         self._ensure_capacity(sim)
 
-    def _apply_smoke_change(self, spec, sim):
-        world = sim.world
-        if "x" in spec and "y" in spec:
-            cx, cy = float(spec["x"]), float(spec["y"])
-        else:
-            fx = float(spec.get("fx", 0.5))
-            fy = float(spec.get("fy", 0.5))
-            cx, cy = fx * world.size, fy * world.size
-        radius = float(spec.get("radius_m", 600.0))
-        factor = float(spec.get("factor", 1.5))
-        xs = (np.arange(world.n) + 0.5) * world.grid
-        ys = (np.arange(world.n) + 0.5) * world.grid
-        region = world.mask & (
-            (xs[None, :] - cx) ** 2 + (ys[:, None] - cy) ** 2 <= radius * radius)
-        world.smoke[region] = np.clip(world.smoke[region] * factor, 0.0, 0.20)
-        sim.smoke_revision = int(getattr(sim, "smoke_revision", 0)) + 1
+    def on_smoke_change(self, sim, region, message):
         self._refresh_priority()
         self.stats["smoke_changes"] += 1
-        sim.emit("smoke_change",
-                 message=(f"t={float(spec.get('t_s', sim.t)):g}s "
-                          f"center=({cx:.0f},{cy:.0f})m radius={radius:.0f}m "
-                          f"factor={factor:.2f} cells={int(region.sum())}; replan"))
+        sim.emit("smoke_change", message=message + "replan")
 
     def _should_switch(self, task, current_score, alt_score, t_s):
         """防抖判定：效用提升要超过切换门槛，且冷却/次数限制未触发。"""

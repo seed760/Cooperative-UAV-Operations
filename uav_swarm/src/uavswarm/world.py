@@ -30,6 +30,7 @@ class World:
         # 仅 dynamic_v2 显式开启：每个有效格在仿真采样步被有效视场命中的次数。
         # 旧五种策略和 dynamic V1 保持 None，输出与行为不变。
         self.visit_counts = None
+        self.footprint_observer = None
         self.visit_step_samples = 0
         self.cand_by_cell = {c.cell: c for c in self.candidates}
         self.revealed = []
@@ -56,6 +57,23 @@ class World:
     def r_eff(self, x, y):
         beta = self.beta_at(x, y)
         return self.r0 * math.exp(-self.k_smoke * beta)
+
+    def apply_smoke_change(self, spec):
+        """环境统一更新烟雾场，调度器只接收变化范围。"""
+        if "x" in spec and "y" in spec:
+            cx, cy = float(spec["x"]), float(spec["y"])
+        else:
+            fx = float(spec.get("fx", 0.5))
+            fy = float(spec.get("fy", 0.5))
+            cx, cy = fx * self.size, fy * self.size
+        radius = float(spec.get("radius_m", 600.0))
+        factor = float(spec.get("factor", 1.5))
+        xs = (np.arange(self.n) + 0.5) * self.grid
+        ys = (np.arange(self.n) + 0.5) * self.grid
+        region = self.mask & (
+            (xs[None, :] - cx) ** 2 + (ys[:, None] - cy) ** 2 <= radius * radius)
+        self.smoke[region] = np.clip(self.smoke[region] * factor, 0.0, 0.20)
+        return region, cx, cy, radius, factor
 
     def smoke_level(self, x, y):
         b = self.beta_at(x, y)
@@ -94,6 +112,8 @@ class World:
         d2 = ys[:, None] ** 2 + xs[None, :] ** 2
         hit = (d2 <= r * r) & self.mask[i0:i1, j0:j1]
 
+        if self.footprint_observer is not None:
+            self.footprint_observer(uav.uid, i0, j0, hit)
         new = hit & ~self.covered[i0:i1, j0:j1]
         self.covered[i0:i1, j0:j1] |= hit
         if self.visit_counts is not None:

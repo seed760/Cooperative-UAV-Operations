@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>搜救策略对比 · 无人机集群实验 03</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <svg width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="7" cy="7" r="5"/><circle cx="25" cy="7" r="5"/>
+        <circle cx="7" cy="25" r="5"/><circle cx="25" cy="25" r="5"/>
+        <path d="M7 7 25 25M7 25 25 7" stroke-linecap="round"/>
+        <rect x="11" y="11" width="10" height="10" rx="3" fill="currentColor"/>
+      </svg>
+      <strong>无人机集群搜救</strong><span>实验 03 · 随机灾区</span>
+      <a id="data" href="../../uav_swarm/experiments/exp03_region/data/runs.json" download>
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/>
+        </svg>原始数据
+      </a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <h1>搜救策略对比</h1>
+      <div class="controls" hidden>
+        <button id="back" hidden>返回汇总</button>
+        <select id="seed" aria-label="按地图种子查看"></select>
+        <button id="prev" aria-label="上一个种子">‹</button>
+        <button id="next" aria-label="下一个种子">›</button>
+      </div>
+    </div>
+    <p id="summary" role="status">正在读取实验数据… 若直接打开了文件，请从仓库根目录启动静态服务。</p>
+    <div id="results" hidden>
+      <section class="panel">
+        <table aria-label="两种搜救策略的确认指标">
+          <thead>
+            <tr>
+              <th scope="col">搜救策略<small id="scope"></small></th>
+              <th scope="col">AUC_c ↑<small>时间平均已确认人数（人）</small></th>
+              <th scope="col">首确认时间 ↓<small>确认首人的用时（秒）</small></th>
+              <th scope="col">最终确认人数 ↑<small>任务结束时（人）</small></th>
+            </tr>
+          </thead>
+          <tbody id="values"></tbody>
+        </table>
+        <p id="missing" hidden></p>
+      </section>
+      <section class="panel chart" aria-labelledby="chart-title">
+        <div class="heading">
+          <h2 id="chart-title"></h2>
+          <div id="tabs" role="group" aria-label="选择配对指标">
+            <button data-key="auc_c">AUC_c</button>
+            <button data-key="t_first">首确认时间</button>
+            <button data-key="confirmed">最终确认人数</button>
+          </div>
+        </div>
+        <p id="legend"></p>
+        <div id="plot"></div>
+        <p id="caption"></p>
+      </section>
+      <footer>数据源：实验 03 / runs.json　·　同一种子对应同一张随机地图。各指标仅统计双方均有记录的配对，缺失记为“—”。</footer>
+    </div>
+  </main>
+</body>
+</html>

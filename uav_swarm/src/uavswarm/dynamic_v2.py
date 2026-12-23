@@ -90,6 +90,7 @@ class DynamicV2Scheduler(DynamicScheduler):
         self.track_visits = bool(
             (merged.get("visits", {}) or {}).get("enabled", True))
         self.last_match = None
+        self.match_batches = []
         self.pool_handoff_from = {}
         self._capacity_next_t = 0.0
         for key in ("match_solves", "matched_edges", "candidate_regions",
@@ -581,6 +582,9 @@ class DynamicV2Scheduler(DynamicScheduler):
                     1 for e in edges.values() if e.feasible),
             }
             return
+        if result.matched:
+            # 每次有解的决策记一次规模，便于区分真正联合匹配与单机单候选。
+            self.match_batches.append((self.sim.t, len(eligible), len(candidates)))
         self.last_match = {
             "trigger": trigger,
             "uav_ids": [int(u.uid) for u in eligible],
@@ -851,24 +855,7 @@ class DynamicV2Scheduler(DynamicScheduler):
             "release", uav_id=owner_uid, task_id=task.tid,
             message=f"{reason}; {count_msg}")
 
-    def _apply_smoke_change(self, spec, sim):
-        world = self.world
-        if "x" in spec and "y" in spec:
-            cx, cy = float(spec["x"]), float(spec["y"])
-        else:
-            fx = float(spec.get("fx", 0.5))
-            fy = float(spec.get("fy", 0.5))
-            cx, cy = fx * world.size, fy * world.size
-        radius = float(spec.get("radius_m", 600.0))
-        factor = float(spec.get("factor", 1.5))
-        xs = (np.arange(world.n) + 0.5) * world.grid
-        ys = (np.arange(world.n) + 0.5) * world.grid
-        region = world.mask & (
-            (xs[None, :] - cx) ** 2
-            + (ys[:, None] - cy) ** 2 <= radius * radius)
-        world.smoke[region] = np.clip(
-            world.smoke[region] * factor, 0.0, 0.20)
-        sim.smoke_revision = int(getattr(sim, "smoke_revision", 0)) + 1
+    def on_smoke_change(self, sim, region, message):
         self._refresh_priority()
         self.stats["smoke_changes"] += 1
         affected = []
@@ -877,13 +864,7 @@ class DynamicV2Scheduler(DynamicScheduler):
                 continue
             if self._task_overlaps_region(task, region):
                 affected.append(seq)
-        sim.emit(
-            "smoke_change",
-            message=(
-                f"t={float(spec.get('t_s', sim.t)):g}s "
-                f"center=({cx:.0f},{cy:.0f})m radius={radius:.0f}m "
-                f"factor={factor:.2f} cells={int(region.sum())}; "
-                f"affected_tasks={len(affected)}; replan"))
+        sim.emit("smoke_change", message=message + f"affected_tasks={len(affected)}; replan")
         for seq in affected:
             task = self.tasks.get(seq)
             if task is None or task.owner is None:
@@ -897,13 +878,7 @@ class DynamicV2Scheduler(DynamicScheduler):
             self._replan_idle(
                 sim, trigger="smoke_change", include_new=False)
 
-    def on_step(self, sim):
-        while (self.smoke_idx < len(self.smoke_schedule)
-               and sim.t >= float(
-                   self.smoke_schedule[self.smoke_idx].get("t_s", 0.0))):
-            self._apply_smoke_change(
-                self.smoke_schedule[self.smoke_idx], sim)
-            self.smoke_idx += 1
+    def on_step(self, sim, smoke_changed=False):
         if self.replan_period_s > 0 and sim.t >= self.next_replan_t:
             self.stats["replans"] += 1
             # 周期重规划只补空闲机，不抢占/改派已有任务，避免无事件抖动。
