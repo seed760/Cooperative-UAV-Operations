@@ -1,0 +1,215 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const D = JSON.parse($("data").textContent);
+const colors = ["#58d5ac","#72b7ed","#f7bc76","#bb9cef","#95d272","#ff8c8b","#6de8f1","#fee284","#cf8abc"];
+const mint="#60e6bf", orange="#ffb370", dim="#315264";
+const clock = seconds => {
+  const n=Math.round(seconds);
+  return Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
+};
+function dot(c,x,y,r,color) {
+  c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill();
+}
+function line(c,path,ink,width,dash=[]) {
+  c.beginPath();c.strokeStyle=ink;c.lineWidth=width;c.setLineDash(dash);
+  path.forEach(([x,y],j)=>j?c.lineTo(x,y):c.moveTo(x,y));c.stroke();c.setLineDash([]);
+}
+function base(id,scene,fill) {
+  const canvas=$(id), c=canvas.getContext("2d"), w=canvas.width,h=canvas.height;
+  const unit=(Math.min(w,h)-20)/scene.n, pitch=unit/scene.grid;
+  const dx=(w-unit*scene.n)/2,dy=(h-unit*scene.n)/2;
+  const xy=([x,y])=>[dx+x*pitch,h-dy-y*pitch];
+  c.clearRect(0,0,w,h);
+  scene.valid.forEach((v,i)=>{
+    c.fillStyle=fill(i,v);
+    c.fillRect(dx+(v%scene.n)*unit,dy+(scene.n-1-Math.floor(v/scene.n))*unit,unit+.3,unit+.3);
+  });
+  return {c,xy};
+}
+function tracks({c,xy},paths,width) {
+  paths.forEach((path,i)=>{
+    if(!path.length)return;
+    const p=path.map(xy);
+    line(c,p,colors[i],width);
+    dot(c,...p.at(-1),9,"#071a24");dot(c,...p.at(-1),6,colors[i]);
+  });
+}
+const u=D.u;
+const hero=base("hero",u,i=>colors[u.b240.owner[i]]+"19");
+tracks(hero,u.hero,3.4);
+for(const [id,ver] of [["owner19","v19"],["owner22","b240"]]) {
+  base(id,u,i=>colors[u[ver].owner[i]]||dim);
+}
+const assigned=new Map(u.opening.flatMap(job=>job.cells.map(k=>[k,job.uid])));
+const map=base("open16",u,(_,k)=>colors[assigned.get(k)]||dim);
+for(const job of u.opening){
+  const a=job.cells;
+  const avg=f=>a.reduce((s,k)=>s+f(k),0)/a.length+.5;
+  const [x,y]=map.xy([avg(k=>k%u.n)*20,avg(k=>Math.floor(k/u.n))*20]);
+  const c=map.c;c.fillStyle="#051920";c.textAlign="center";c.font="bold 31px Microsoft YaHei";
+  c.fillText(String(job.uid),x,y+10);
+}
+for(const v of [18,19]){
+  const d=D.cross[v];
+  tracks(base("cross"+v,D.cross,i=>d.first[i]>1360?orange:dim),d.tracks,4);
+}
+function updateTail(){
+  const elapsed=+$("elapsed").value;
+  $("timer").textContent=clock(elapsed);
+  for(const n of [2,3]){
+    const r=u["v1."+n+".0"], t=Math.min(elapsed,r.tail);
+    const f=base("tail1"+n,u,i=>r.first[i]>r.t95+t?orange:dim);
+    tracks(f,r.tracks.map(path=>path.slice(0,1+t/2)),3);
+    const left=r.first.filter(x=>x>r.t95+t).length;
+    $("left1"+n).textContent=left?"还剩 "+left+" 格":"已搜完";
+  }
+}
+$("elapsed").oninput=updateTail;
+document.querySelectorAll("[data-time]").forEach(b=>b.onclick=()=>{$("elapsed").value=b.dataset.time;updateTail()});
+updateTail();
+
+function localFlight(id,row) {
+  const c=$(id).getContext("2d"), f=D.fill;
+  const centers=f.cells.map(i=>[(i%f.n+.5)*f.grid,(Math.floor(i/f.n)+.5)*f.grid]);
+  const all=[...centers,f.goal,f.origin,...row.track], xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const scale=630/Math.max(x1-x0,y1-y0), s=scale*f.grid;
+  const xy=([x,y])=>[350+(x-(x0+x1)/2)*scale,350-(y-(y0+y1)/2)*scale];
+  c.fillStyle=dim;
+  for(const [x,y] of centers.map(xy))c.fillRect(x-s/2,y-s/2,s-.85,s-.85);
+  const path=row.track.map(xy);
+  line(c,path,mint,5);line(c,[path.at(-1),xy(f.goal)],orange,5,[12,8]);
+  dot(c,...path[0],12,"#fff");dot(c,...path[0],7,"#08202a");
+  dot(c,...xy(f.goal),11,orange);dot(c,...path.at(-1),8,mint);
+}
+localFlight("local",D.fill.local);localFlight("toward",D.fill.runs.base);
+function widths() {
+  const c=$("widths").getContext("2d");c.textAlign="center";c.font="36px Microsoft YaHei";
+  for(const [cx,start,n] of [[320,2,5],[1000,2.5,6]]) {
+    const cy=125+start*73;
+    c.fillStyle="#1e3b49";c.fillRect(cx-287,88,574,438);
+    c.fillStyle="#2d796f";c.fillRect(cx-287,cy-200,574,400);
+    for(let i=0;i<6;i++)for(let j=0;j<8;j++)dot(c,cx-245+70*j,125+i*73,8,i<n?"#d4f8f2":orange);
+    line(c,[[cx-305,cy],[cx+305,cy]],mint,5);
+    for(let x=cx-245;x<cx+270;x+=140)dot(c,x,cy,11,mint);
+    c.fillStyle="#c4dbe2";c.fillText(n===5?"沿格心飞，覆盖 5 行":"沿行间飞，覆盖 6 行",cx,580);
+  }
+}
+widths();
+$("relayBars").innerHTML=[50,100,300,195,100,180].map((v,i)=>
+  '<div class="gantt '+(i<3?'slow':'')+'"><span>'+(i===0?'接力前':i===3?'接力后':'')+
+  '</span><div><i style="width:'+v/3+'%"></i></div><span>'+["甲","乙","丙"][i%3]+' '+v+' 秒</span></div>').join("");
+function svg(id,desc,draw){
+  const items=[];
+  const label=(x,y,t,anchor="middle",color="#c0d6de",size=18)=>items.push(
+    '<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+color+'" text-anchor="'+anchor+'">'+t+'</text>');
+  const stroke=(x,y,x2,y2,color="#2c4955",size=1)=>items.push(
+    '<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="'+color+'" stroke-width="'+size+'"/>');
+  draw(items,label,stroke);
+  $(id).innerHTML='<svg viewBox="0 0 700 410" role="img" aria-label="'+desc+'">'+items.join("")+'</svg>';
+}
+svg("pareto","各档预算的平均等待和全图时间散点图",(items,label,stroke)=>{
+  const x=v=>66+(v-140)*1.39,y=v=>351-(v-1310)*2.28;
+  for(let i=1320;i<=1440;i+=20){stroke(65,y(i),673,y(i));label(55,y(i)+5,i,"end")}
+  for(let i=150;i<=550;i+=100) label(x(i),370,i);
+  label(65,29,"全图搜完（秒）","start");label(675,402,"重点格平均等待（秒）","end");
+  const points=D.points.map(([k,a,b])=>[x(a),y(b),k]);
+  const front=points.filter(([a,b])=>!points.some(([c,d])=>c<=a&&d>=b&&(c<a||d>b))).sort((i,j)=>i[0]-j[0]);
+  front.slice(1).forEach(([a,b],i)=>stroke(front[i][0],front[i][1],a,b,mint,2.6));
+  const labels={free:["无预算",-10,29,"end"],b300:["300 秒",13,42],b240:["240 秒",48,-16],
+    b180:["180 秒",18,-1],b120:["120 秒",18,1],v19:["v1.9",-14,42,"end"]};
+  for(const [a,b,k] of points){
+    const [t,dx,dy,anchor]=labels[k],col=k==="b240"?orange:k==="v19"?"#fafafa":mint;
+    items.push('<circle cx="'+a+'" cy="'+b+'" r="6.6" fill="'+col+'"/>');
+    if(k==="b240"||k==="v19")stroke(a,b,a+dx*.87,b+dy*.75,col,1);
+    label(a+dx,b+dy,t,anchor||"start",col,19);
+  }
+});
+svg("changes","v1.9 和 v2.5 在 16 张历史地图上的全图用时差",(items,label,stroke)=>{
+  label(24,24,"相对 v1.9 节省的秒数","start");
+  const zero=159;
+  stroke(20,zero,681,zero,"#7697a5",2);
+  D.gains.forEach((v,i)=>{
+    const x=39+i*41.4, col=v>0?mint:orange;
+    stroke(x,zero,x,zero-.76*v,col,23);
+    label(x,zero-.76*v+(v>0?-10:23),v>0?"+"+v:v,"middle",col,17);
+    label(x,406,i+2000,"middle","#abc7ce",15);
+  });
+  label(25,373,"地图种子","start");
+});
+const policies={v22:"v2.2 基准",v24:"v2.4 选开局",geometry:"开局调区，用原估时",a:"仅开局用学习估时",b:"仅途中用学习估时",v25:"v2.5 全程用学习估时"};
+$("boundary").innerHTML=D.rows.map(([key,full,wait])=>'<tr><td>'+policies[key]+'</td><td class="'+(key==="geometry"?"good":"")+'">'+full.toFixed(2)+'</td><td class="'+(key==="b"?"good":"")+'">'+wait.toFixed(2)+'</td></tr>').join("");
+const labels=["逐机分配","全队匹配","派工选路","自适应扫掠","动态接力","按工时分区","双机改派","联合收尾","学习接力","兼顾返航","全图分区","学习选开局","相对收益","工时调区"];
+$("history").innerHTML='<div class="time head"><span>版本与主要改动</span><span>0 至 60 分钟</span><span class="good">前 95%</span><span class="bad">最后 5%</span><span>总用时</span><span>完成数</span></div>'+
+ D.times.map(([v,t,f,count],i)=>'<div class="time"><span>'+v+'　'+labels[i]+'</span><div><i style="width:'+t/36+'%"></i><i style="width:'+(f-t)/36+'%"></i></div><span>'+clock(t)+'</span><span>'+clock(f-t)+'</span><span>'+clock(f)+'</span><span class="'+(count===16?'':'bad')+'">'+count+' / 16</span></div>').join("");
+const pages=[...document.querySelectorAll("section")], dialog=$("drawer");
+let current=0, short=false;
+function fit(){
+  const s=Math.min(innerWidth/1280,(innerHeight-document.querySelector("nav").offsetHeight)/720);
+  document.documentElement.style.setProperty("--scale",s);
+}
+const route=()=>pages.filter(s=>!short||s.hasAttribute("data-short"));
+function show(i){
+  const idx=Number.isInteger(i)&&pages[i]?i:0;
+  if(!route().includes(pages[idx]))short=false;
+  current=idx;
+  pages.forEach((s,k)=>s.classList.toggle("active",k===current));
+  const list=route(),j=list.indexOf(pages[current]);
+  $("prev").disabled=j===0;$("next").disabled=j===list.length-1;
+  $("number").textContent=(j+1)+" / "+list.length;
+  $("mode").setAttribute("aria-pressed",short);
+  $("mode").textContent=short?"看全部":"精讲";
+  window.scrollTo(0,0);
+  if(location.hash!=="#"+(current+1))location.replace("#"+(current+1));
+}
+function step(dir){
+  const list=route(),s=list[list.indexOf(pages[current])+dir];
+  if(s) show(pages.indexOf(s));
+}
+$("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
+$("mode").onclick=()=>{
+  short=!short;show(pages.indexOf(route().find(s=>pages.indexOf(s)>=current)));
+};
+$("close").onclick=()=>dialog.close();
+$("contents").onclick=()=>{
+  $("label").textContent="目录";
+  $("body").replaceChildren();
+  for(const [i,s] of pages.entries()){
+    const b=document.createElement("button");
+    b.textContent=String(i+1).padStart(2,"0")+"　"+(i?s.querySelector(".k").textContent:"课程设计封面");
+    if(i===current)b.className="current";
+    b.onclick=()=>{dialog.close();show(i)};
+    $("body").append(b);
+  }
+  dialog.showModal();dialog.scrollTop=0;
+};
+$("notes").onclick=()=>{
+  const p=pages[current];
+  $("label").textContent="讲稿　"+p.querySelector(".k").textContent;
+  $("body").innerHTML=p.querySelector("aside").innerHTML;
+  dialog.showModal();dialog.scrollTop=0;
+};
+$("full").onclick=async()=>{
+  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+  catch{$("full").textContent="请按 F11"}
+};
+document.addEventListener("fullscreenchange",()=>{$("full").textContent=document.fullscreenElement?"退出 F":"全屏 F";fit()});
+window.addEventListener("hashchange",()=>show(Number(location.hash.slice(1))-1));
+window.addEventListener("resize",fit);
+window.addEventListener("keydown",e=>{
+  if(e.altKey||e.metaKey||e.ctrlKey)return;
+  const k=e.key.toLowerCase();
+  if(dialog.open){if(k==="n")dialog.close();return}
+  if(e.target.matches("input")&&["arrowleft","arrowright","home","end"].includes(k))return;
+  if(e.target.matches("button")&&k===" ")return;
+  if(["arrowright","pagedown"," "].includes(k))step(1);
+  else if(["arrowleft","pageup"].includes(k))step(-1);
+  else if(k==="home")show(0);
+  else if(k==="end")show(pages.length-1);
+  else if(k==="n")$("notes").click();
+  else if(k==="f")$("full").click();
+  else if(k==="m")$("contents").click();
+  else return;
+  e.preventDefault();
+});
+fit();show(Number(location.hash.slice(1))-1);
