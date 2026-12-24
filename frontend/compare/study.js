@@ -42,10 +42,15 @@
     $("studyTitle").textContent = "航迹复盘 · " + shape;
     $("studyScene").textContent = `种子 ${seed} · ${cross || pause ? "第 10 分钟加烟" : "静态烟雾"} · ${pause ? "停机核实" : "不停机"}`;
     $("caseQuestion").textContent = `同一张${shape}，换个条件还会更快吗？`;
-    [first,latest] = mode === "legacy" ? ["v1.4.0","v1.5.0"] :
+    const early = mode === "early", routePair = mode === "tail13";
+    [first,latest] = early ? ["v1.1.0","v1.3.0"] :
+      routePair ? ["v1.2.0","v1.3.0"] :
+      mode === "legacy" ? ["v1.4.0","v1.5.0"] :
       mode === "pause" ? ["v1.5.0","v1.6.0"] : ["v1.8.0","v1.9.0"];
     const source = pause ? pauseRuns : scene.runs;
-    runs = mode === "static" ? staticRuns : {[first]:source[first], [latest]:source[latest]};
+    runs = mode === "static" ? staticRuns :
+      early ? {[first]:source[first], "v1.2.0":source["v1.2.0"], [latest]:source[latest]} :
+      {[first]:source[first], [latest]:source[latest]};
     updateTable();
     keys = Object.keys(runs);
     $("tracks").classList.toggle("duo", keys.length === 2);
@@ -300,7 +305,34 @@
     slider.value = jump.t_s;
     paint();
   };
-  loadCase();
+  // 课件里的链接同时恢复上方筛选与独立的固定回放。未知场景沿用默认页。
+  const preset = new URLSearchParams(location.search).get("demo");
+  const presets = new Map([
+    ["baseline", ["01"]], ["summary", ["012"]], ["learn", ["89abcde"]],
+    ["final", ["8e"]], ["start", ["012","early",600]],
+    ["tail", ["12","tail13",486,true]],
+    ["relay", ["34","legacy",1616]], ["partition", ["45","pause",0]]
+  ]);
+  if (presets.has(preset)) {
+    const [group, scene, seconds, lastFive] = presets.get(preset);
+    $("compare").value = group;
+    if (scene) {
+      $("scenario").value = scene;
+      $("seed").value = 2003;
+      $("smoke").value = ["early","tail13"].includes(scene) ? 0 : 1;
+      $("pause").value = ["legacy","pause"].includes(scene) ? 1 : 0;
+    }
+    render();
+    if (preset === "baseline") $("matches").open = true;
+    loadCase();
+    if (scene) {
+      tail = !!lastFive;
+      opening = scene === "pause";
+      setRange(seconds);
+    }
+  } else {
+    loadCase();
+  }
 })();
 
 (() => {

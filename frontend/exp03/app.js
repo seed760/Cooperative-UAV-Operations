@@ -130,9 +130,17 @@ function render() {
 
 async function load() {
   try {
-    const response = await fetch($("#data").href);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    pairs = pairRows((await response.json()).rows);
+    const archive = $("#archive");
+    if (archive) {
+      const file = new Blob([archive.textContent], {type:"application/json"});
+      $("#data").href = URL.createObjectURL(file);
+      $("#data").download = "runs.json";
+      pairs = pairRows(JSON.parse(archive.textContent).rows);
+    } else {
+      const response = await fetch($("#data").href);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      pairs = pairRows((await response.json()).rows);
+    }
     if (!pairs.length) throw new Error("没有可配对的种子。");
     selection.add(new Option(`全部种子（${pairs.length} 组）`, ""));
     for (const { seed } of pairs) selection.add(new Option(`种子 ${seed}`, seed));

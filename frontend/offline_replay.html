@@ -2889,7 +2889,8 @@ function listEvents(view) {
     const [label,color]=eventInfo(e.type), button=node("button","event");
     button.style.setProperty("--color",color);
     const desc=node("span");
-    desc.append(node("b","",label),eventText(e));
+    const subject=[e.uav_id==null?"":e.uav_id+" 号机", e.task_id].filter(Boolean).join(" · ");
+    desc.append(node("b","",label),(subject && e.message ? subject+"　" : "")+eventText(e));
     button.append(node("time","",exactTime(e.t_s)),node("i","dot"),desc);
     button.onclick=()=>jump(e.t_s);
     feed.append(button);
@@ -2904,6 +2905,16 @@ function createView(run,id) {
   const panel=template.querySelector(".mapPanel"), side=template.querySelector(".side");
   const find=s=>panel.querySelector(s) || side.querySelector(s);
   const {scenario,w,data}=run;
+  if (runs===demos && !comparing && id===1 && ["verify","coverage"].includes(cue)) {
+    const note=node("p","pairingNote");
+    const m=data.metrics;
+    note.style.fontSize="16px";
+    note.textContent=cue==="verify"
+      ? "第 24 秒　1 号机停下核实，将 T0002 交给 5 号机排队。事件按秒记录，地图每 40 秒更新一帧。"
+      : "本局结束时确认了 "+m.confirmed+" / "+m.n_real+" 人。仍有 "+
+        (run.valid.size-run.counts.at(-1))+" 个有效格未搜到，全图覆盖率为 "+(100*m.raw_final).toFixed(3)+"%。";
+    panel.prepend(note);
+  }
   if (comparing) {
     find(".sectionTitle").hidden=false;
     find(".letter").textContent=letter(id);
@@ -3120,7 +3131,23 @@ document.addEventListener("keydown",e=>{
   }
 });
 document.addEventListener("visibilitychange",()=>{if (document.hidden) pause()});
+// 课件可定位到停机演示的事件日志或末帧。画面仍按原始快照更新。
+const cue=new URLSearchParams(location.search).get("demo");
+if (cue==="verify" || cue==="coverage") {
+  selected=[1];
+  comparing=false;
+  current=cue==="verify" ? 24 : demos[1].end;
+}
 mount();
+if (cue==="verify" || cue==="coverage") {
+  requestAnimationFrame(()=>{
+    $("#board").scrollIntoView({block:"start"});
+    if(cue==="verify"){
+      const feed=views[0].find(".feed"), item=feed.querySelector("[aria-current]");
+      if(item)feed.scrollTop+=item.getBoundingClientRect().top-feed.getBoundingClientRect().top;
+    }
+  });
+}
 </script>
 </body>
 </html>

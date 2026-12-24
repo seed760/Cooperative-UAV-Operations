@@ -1,8 +1,12 @@
 """生成可单独复制的课设演示。运行 python -B frontend/course/build.py。"""
+import argparse
 import json
 import re
+import sys
+from collections import deque
 from pathlib import Path
 from statistics import mean
+from zipfile import ZIP_DEFLATED, ZipFile
 
 HERE = Path(__file__).resolve().parent
 FRONT = HERE.parent
@@ -65,8 +69,31 @@ def collect():
     assert [demo[k]["tail"] for k in ("v1.2.0", "v1.3.0")] == [1860, 486]
     for k in ("v19", "b240"):
         demo[k] = dict(owner=owners[k]["owner"])
-    demo["hero"] = [list(zip(t[::3], t[1::3]))[:next((i for i, st in enumerate(t[2::3]) if st >= 3), None)]
-                    for t in owners["b240"]["tracks"]]
+    demo["high"] = world["high"]
+    run = u["runs"]["v1.1.0"]
+    demo["start"] = dict(first=run["first"], tracks=run["tracks"], full=run["full"], t95=run["t95"])
+    assert sum(t <= 600 for t in run["first"]) == 7146
+    assert sum(run["first"][i] <= 600 for i in demo["high"]) == 717
+    assert sum(t > 1784 + 486 for t in demo["v1.2.0"]["first"]) == 374
+    assert [round(mean(p["runs"][v]["samples"][10][1]*100 / p["high"] for p in group), 2)
+            for v in versions[:3]] == [55.23, 84.98, 95.13]
+    assert len([p for p in group if all(p["runs"][v]["tFull"] for v in versions[:3])]) == len(common)
+    assert [round(row[2]) for row in times[:3]] == [2876, 3514, 1884]
+    assert [round(row[2] - row[1]) for row in times[:3]] == [902, 1524, 429]
+    checks = embedded("index.html", "holdout")
+    assert len(checks) == 32
+    changes = []
+    for option in ("fixed_direction", "without_forecast", "without_exit", "without_repeat", "sweep_holes"):
+        diffs = [p["times"][option] - p["times"]["v1.3.0"] for p in checks]
+        changes.append([round(mean(diffs), 2), sum(d > 0 for d in diffs)])
+    assert changes == [[239.25, 32], [44.81, 19], [-5.19, 15], [1.19, 14], [-7.81, 13]]
+    log = read("demo_dynamic_v1/replays/demo2_verify_pause")
+    assert [(e["t_s"], e["type"], e["uav_id"], e.get("task_id")) for e in log["events"][12:18]] == [
+        (24, "release", 1, "T0002"), (24, "assignment", 5, "T0002"), (24, "pause", 1, None),
+        (42, "verification", 1, None), (42, "resume", 1, None), (44, "assignment", 1, "T0013")]
+    assert log["metrics"]["confirmed"] == 12 and log["metrics"]["raw_final"] == 0.96875
+    assert len(log["world"]["valid_cells"]) == 16896
+    assert sum(len(s["coverage_added_cells"]) for s in log["snapshots"]) == 16368
     demo["opening"] = read("exp10_paired/u2003_pause")["run"]["opening"]["v1.6.0"]
     new = [p["runs"] for p in read("exp16_global/runs")["pairs"] if p["sample"] == "new"]
     assert len(new) == 64
@@ -79,14 +106,82 @@ def collect():
     samples = [c for c in read("exp11_fill/cases")["cases"] if c["source"] == "snapshot"]
     assert len(samples) == 222
     fill = next(c for c in samples if c["seed"] == 2014 and c["uid"] == 8 and c["task"] == 32)
-    return dict(times=times, gains=gains, u=demo, cross=cross, points=points, rows=rows, fill=fill)
+    return dict(a2=partition(), changes=changes, times=times, gains=gains, u=demo,
+                cross=cross, points=points, rows=rows, fill=fill)
+
+
+def partition():
+    """复现旧版的开局。动画帧按网格扩张层数排列，不代表飞行用时。"""
+    sys.path.insert(0, str(EXPS.parent / "src"))
+    from uavswarm.config import load_config
+    from uavswarm.sim import Simulation
+
+    root = EXPS / "exp03_region" / "config"
+    cfg = load_config(str(root / "platform.yaml"), str(root / "exp03_region.yaml"))
+    sim = Simulation(cfg, 1000, "region")
+    b = sim.blocks
+    seeds = [int(i) for i in b._prior_seeds(len(sim.uavs))]
+    owner, depth = [-1] * len(b), [-1] * len(b)
+    todo = deque(seeds)
+    for uid, block in enumerate(seeds):
+        owner[block], depth[block] = uid, 0
+    while todo:
+        block = todo.popleft()
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            y, x = int(b.row[block]) + dy, int(b.col[block]) + dx
+            if 0 <= x < b.bw and 0 <= y < b.bw:
+                j = int(b.id_grid[y, x])
+                if j >= 0 and owner[j] < 0:
+                    owner[j], depth[j] = owner[block], depth[block] + 1
+                    todo.append(j)
+    assert owner == b.owner.tolist() and len(seeds) == 12 and min(depth) == 0
+    return dict(n=b.bw, valid=(b.row * b.bw + b.col).tolist(), owner=owner, depth=depth,
+                seeds=seeds, grid=b.step)
+
+
+def archive():
+    """用实验三原页面、图表与完整记录生成可双击播放的副本。"""
+    folder = FRONT / "exp03"
+    data = read("exp03_region/data/runs")
+    for policy, scores in [("region", (9.06, 11.28)), ("nearest", (8.94, 11.50))]:
+        rows = [r for r in data["rows"] if r["policy"] == policy]
+        assert len(rows) == 32
+        assert tuple(round(mean(r[k] for r in rows), 2) for k in ("auc_c", "confirmed")) == scores
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    html = (folder / "index.html").read_text(encoding="utf8")
+    metrics = (folder / "metrics.js").read_text(encoding="utf8").replace("export ", "")
+    app = (folder / "app.js").read_text(encoding="utf8").split("\n", 1)[1]
+    css = (folder / "styles.css").read_text(encoding="utf8")
+    html = html.replace('<link rel="stylesheet" href="styles.css">', f"<style>{css}</style>")
+    html = html.replace('  <script type="module" src="app.js"></script>\n', "")
+    html = html.replace('href="../../uav_swarm/experiments/exp03_region/data/runs.json"', 'href="#"')
+    html = html.replace(" 若直接打开了文件，请从仓库根目录启动静态服务。", "")
+    html = html.replace("</body>", '<script type="application/json" id="archive">' +
+                        payload.replace("<", r"\u003c") + "</script><script>\n" +
+                        metrics + "\n" + app + "</script></body>")
+    (FRONT / "exp03.html").write_text(html, encoding="utf8")
+
+
+def pack():
+    output = FRONT.parent / "cache" / "课程设计-离线演示.zip"
+    output.parent.mkdir(exist_ok=True)
+    with ZipFile(output, "w", compression=ZIP_DEFLATED) as z:
+        for name in ("course", "index", "exp03", "offline_replay", "v14_compare", "partition",
+                     "fill_lab", "finish", "joint", "global", "learned"):
+            z.write(FRONT / f"{name}.html", f"{name}.html")
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pack", action="store_true", help="同时打包所有离线演示页")
+    args = parser.parse_args()
+    archive()
     data = json.dumps(collect(), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     html = (HERE / "deck.html").read_text(encoding="utf8")
-    for key in ("style.css", "show.js"):
+    for key in ("style.css", "show.js", "lesson.js"):
         html = html.replace("{{" + key + "}}", (HERE / key).read_text(encoding="utf8"))
     html = html.replace("{{data}}", data.replace("<", r"\u003c"))
     assert "{{" not in html
     (FRONT / "course.html").write_text(html, encoding="utf8")
+    if args.pack:
+        pack()

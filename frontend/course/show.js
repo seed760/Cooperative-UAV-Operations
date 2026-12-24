@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const D = JSON.parse($("data").textContent);
 const colors = ["#58d5ac","#72b7ed","#f7bc76","#bb9cef","#95d272","#ff8c8b","#6de8f1","#fee284","#cf8abc"];
-const mint="#60e6bf", orange="#ffb370", dim="#315264";
+const mint="#137970", orange="#c95d1c", dim="#315264";
 const clock = seconds => {
   const n=Math.round(seconds);
   return Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
@@ -26,17 +26,15 @@ function base(id,scene,fill) {
   });
   return {c,xy};
 }
-function tracks({c,xy},paths,width) {
+function tracks({c,xy},paths,width,offset=0) {
   paths.forEach((path,i)=>{
     if(!path.length)return;
     const p=path.map(xy);
     line(c,p,colors[i],width);
-    dot(c,...p.at(-1),9,"#071a24");dot(c,...p.at(-1),6,colors[i]);
+    if(path.length>offset){dot(c,...p.at(-1),9,"#071a24");dot(c,...p.at(-1),6,colors[i])}
   });
 }
 const u=D.u;
-const hero=base("hero",u,i=>colors[u.b240.owner[i]]+"19");
-tracks(hero,u.hero,3.4);
 for(const [id,ver] of [["owner19","v19"],["owner22","b240"]]) {
   base(id,u,i=>colors[u[ver].owner[i]]||dim);
 }
@@ -51,15 +49,18 @@ for(const job of u.opening){
 }
 for(const v of [18,19]){
   const d=D.cross[v];
-  tracks(base("cross"+v,D.cross,i=>d.first[i]>1360?orange:dim),d.tracks,4);
+  tracks(base("cross"+v,D.cross,i=>d.first[i]>1360?"#ffb370":dim),d.tracks,4);
 }
 function updateTail(){
   const elapsed=+$("elapsed").value;
   $("timer").textContent=clock(elapsed);
+  $("tailCaption").textContent=elapsed<486?"先看两边散落的漏格，再看飞机从哪里赶来。":
+    elapsed===486?"过了 8:06，v1.3 已搜完，v1.2 还剩 374 格。":
+    elapsed<1860?"v1.3 已搜完。v1.2 还需要 "+clock(1860-elapsed)+" 才能补齐漏格。":"两版都搜完了。v1.2 的收尾多用 22 分 54 秒。";
   for(const n of [2,3]){
     const r=u["v1."+n+".0"], t=Math.min(elapsed,r.tail);
-    const f=base("tail1"+n,u,i=>r.first[i]>r.t95+t?orange:dim);
-    tracks(f,r.tracks.map(path=>path.slice(0,1+t/2)),3);
+    const f=base("tail1"+n,u,i=>r.first[i]>r.t95+t?"#ffae45":"#244960");
+    tracks(f,r.tracks.map(path=>path.slice(0,1+t/2)),3,t/2);
     const left=r.first.filter(x=>x>r.t95+t).length;
     $("left1"+n).textContent=left?"还剩 "+left+" 格":"已搜完";
   }
@@ -78,9 +79,9 @@ function localFlight(id,row) {
   c.fillStyle=dim;
   for(const [x,y] of centers.map(xy))c.fillRect(x-s/2,y-s/2,s-.85,s-.85);
   const path=row.track.map(xy);
-  line(c,path,mint,5);line(c,[path.at(-1),xy(f.goal)],orange,5,[12,8]);
+  line(c,path,"#60e6bf",5);line(c,[path.at(-1),xy(f.goal)],"#ffb370",5,[12,8]);
   dot(c,...path[0],12,"#fff");dot(c,...path[0],7,"#08202a");
-  dot(c,...xy(f.goal),11,orange);dot(c,...path.at(-1),8,mint);
+  dot(c,...xy(f.goal),11,"#ffb370");dot(c,...path.at(-1),8,"#60e6bf");
 }
 localFlight("local",D.fill.local);localFlight("toward",D.fill.runs.base);
 function widths() {
@@ -89,9 +90,9 @@ function widths() {
     const cy=125+start*73;
     c.fillStyle="#1e3b49";c.fillRect(cx-287,88,574,438);
     c.fillStyle="#2d796f";c.fillRect(cx-287,cy-200,574,400);
-    for(let i=0;i<6;i++)for(let j=0;j<8;j++)dot(c,cx-245+70*j,125+i*73,8,i<n?"#d4f8f2":orange);
-    line(c,[[cx-305,cy],[cx+305,cy]],mint,5);
-    for(let x=cx-245;x<cx+270;x+=140)dot(c,x,cy,11,mint);
+    for(let i=0;i<6;i++)for(let j=0;j<8;j++)dot(c,cx-245+70*j,125+i*73,8,i<n?"#d4f8f2":"#ffb370");
+    line(c,[[cx-305,cy],[cx+305,cy]],"#60e6bf",5);
+    for(let x=cx-245;x<cx+270;x+=140)dot(c,x,cy,11,"#60e6bf");
     c.fillStyle="#c4dbe2";c.fillText(n===5?"沿格心飞，覆盖 5 行":"沿行间飞，覆盖 6 行",cx,580);
   }
 }
@@ -101,9 +102,9 @@ $("relayBars").innerHTML=[50,100,300,195,100,180].map((v,i)=>
   '</span><div><i style="width:'+v/3+'%"></i></div><span>'+["甲","乙","丙"][i%3]+' '+v+' 秒</span></div>').join("");
 function svg(id,desc,draw){
   const items=[];
-  const label=(x,y,t,anchor="middle",color="#c0d6de",size=18)=>items.push(
+  const label=(x,y,t,anchor="middle",color="#314d6a",size=18)=>items.push(
     '<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+color+'" text-anchor="'+anchor+'">'+t+'</text>');
-  const stroke=(x,y,x2,y2,color="#2c4955",size=1)=>items.push(
+  const stroke=(x,y,x2,y2,color="#cfdeea",size=1)=>items.push(
     '<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="'+color+'" stroke-width="'+size+'"/>');
   draw(items,label,stroke);
   $(id).innerHTML='<svg viewBox="0 0 700 410" role="img" aria-label="'+desc+'">'+items.join("")+'</svg>';
@@ -119,7 +120,7 @@ svg("pareto","各档预算的平均等待和全图时间散点图",(items,label,
   const labels={free:["无预算",-10,29,"end"],b300:["300 秒",13,42],b240:["240 秒",48,-16],
     b180:["180 秒",18,-1],b120:["120 秒",18,1],v19:["v1.9",-14,42,"end"]};
   for(const [a,b,k] of points){
-    const [t,dx,dy,anchor]=labels[k],col=k==="b240"?orange:k==="v19"?"#fafafa":mint;
+    const [t,dx,dy,anchor]=labels[k],col=k==="b240"?orange:k==="v19"?"#17365d":mint;
     items.push('<circle cx="'+a+'" cy="'+b+'" r="6.6" fill="'+col+'"/>');
     if(k==="b240"||k==="v19")stroke(a,b,a+dx*.87,b+dy*.75,col,1);
     label(a+dx,b+dy,t,anchor||"start",col,19);
@@ -133,7 +134,7 @@ svg("changes","v1.9 和 v2.5 在 16 张历史地图上的全图用时差",(items
     const x=39+i*41.4, col=v>0?mint:orange;
     stroke(x,zero,x,zero-.76*v,col,23);
     label(x,zero-.76*v+(v>0?-10:23),v>0?"+"+v:v,"middle",col,17);
-    label(x,406,i+2000,"middle","#abc7ce",15);
+    label(x,406,i+2000,"middle","#324e6b",15);
   });
   label(25,373,"地图种子","start");
 });
@@ -152,7 +153,13 @@ const route=()=>pages.filter(s=>!short||s.hasAttribute("data-short"));
 function show(i){
   const idx=Number.isInteger(i)&&pages[i]?i:0;
   if(!route().includes(pages[idx]))short=false;
+  if(current!==idx)window.dispatchEvent(new Event("slideleave"));
   current=idx;
+  const link=$("demoLink"), page=pages[idx];
+  link.href=page.dataset.demo;
+  link.textContent=page.dataset.link+" ↗";
+  link.hidden=idx===0;
+
   pages.forEach((s,k)=>s.classList.toggle("active",k===current));
   const list=route(),j=list.indexOf(pages[current]);
   $("prev").disabled=j===0;$("next").disabled=j===list.length-1;
@@ -200,7 +207,7 @@ window.addEventListener("keydown",e=>{
   if(e.altKey||e.metaKey||e.ctrlKey)return;
   const k=e.key.toLowerCase();
   if(dialog.open){if(k==="n")dialog.close();return}
-  if(e.target.matches("input")&&["arrowleft","arrowright","home","end"].includes(k))return;
+  if(e.target.matches("input")&&["arrowleft","arrowright","arrowup","arrowdown","home","end"," "].includes(k))return;
   if(e.target.matches("button")&&k===" ")return;
   if(["arrowright","pagedown"," "].includes(k))step(1);
   else if(["arrowleft","pageup"].includes(k))step(-1);

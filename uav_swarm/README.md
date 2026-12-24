@@ -1,6 +1,8 @@
 # 灾害搜救下无人机集群协同搜索（课程设计一）
 
-[课程设计演示与讲稿](../frontend/course.html)可单独复制并离线打开。用左右方向键翻页，N 查看讲稿，M 打开目录，F 全屏。更新实验归档和首页、全图调度页后，从项目根目录运行 `python -B frontend/course/build.py` 更新演示图表。逐页解说和实验结论保存在 `frontend/course/deck.html`，变更数据后需同步复核。
+[课程设计演示与讲稿](../frontend/course.html)可直接双击打开。第 1 至 12 页回顾旧课件 V3（这里称 v0.3）至 v1.3，后续保留至 v2.5。左右键翻页，N 查看讲稿，M 打开目录，F 全屏。底栏蓝色链接在新标签页打开本页实验，关闭标签页即可回到原进度。
+
+单独复制 course.html 可放映全部幻灯片。要切换到各个前端页面，从项目根目录使用项目虚拟环境运行 `python -B frontend/course/build.py --pack`，把 `cache/课程设计-离线演示.zip` 整包解压后打开 course.html。脚本会从原实验记录生成实验三的离线副本 exp03.html，并复核演示数据。改动对比页后先运行 `python -B frontend/compare/build.py`。逐页讲稿在 `frontend/course/deck.html`，变更实验后需同步复核。
 
 [首页全图耗时拆解](../frontend/index.html#timing)覆盖 v1.1 至 v2.5 的 14 个调度版本。沿用实验 07 的 16 张历史地图与 192 组条件。可在本目录运行 `python -B extend_comparison_v20_v25.py --workers 6` 补跑 v2 系列，再运行 `python -B ../frontend/compare/build.py` 重建离线页。中断后可加 `--resume`。6 和 12 架时，v2.0、v2.1 实跑并沿用 v1.9 的接力规则，v2.3 至 v2.5 按策略回退，归档显式引用 v2.2。各版学习决策请选 9 架查看，独立测试见各实验报告。
 
