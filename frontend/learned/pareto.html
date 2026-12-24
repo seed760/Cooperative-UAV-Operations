@@ -1,0 +1,40 @@
+<section id="pareto" aria-labelledby="pfHead">
+  <div class="pf-bar">
+    <h2 id="pfHead">重点等待与全图用时 · 帕累托前沿</h2>
+    <select id="pfScene" aria-label="散点图场景"></select>
+  </div>
+  <div class="pf-keys">
+    <button type="button" data-pf="0">静态原图</button>
+    <button type="button" data-pf="1">加烟停机</button>
+    <button type="button" data-pf="2">热点移近</button>
+    <button type="button" data-pf="3">热点移远</button>
+    <span>U 形 2003 · 9 架</span>
+  </div>
+  <div class="pf-tools">
+    <label>横轴 <select id="pfMetric"><option value="mean">重点格平均首次观测</option><option value="p90">搜完 90% 重点格</option><option value="last">搜完全部重点格</option></select></label>
+    <label><input type="checkbox" id="pfRefs" checked>加入参考策略</label>
+  </div>
+  <div class="pf-layout">
+    <div>
+      <div class="pf-legend"><b>◆ 帕累托前沿</b><span>● 可改进</span><span>◎ 当前查看</span><span>↙ 越靠左下越好</span></div>
+      <div id="pfPlot"></div>
+      <div id="pfStory" aria-live="polite"></div>
+    </div>
+    <div class="pf-list">
+      <div class="pf-row pf-title"><span id="pfCount"></span><span id="pfX"></span><span>全图 / 秒</span></div>
+      <div id="pfOptions"></div>
+    </div>
+  </div>
+  <div class="pf-lower">
+    <svg id="pfMap" role="img" aria-label="高嫌疑格和飞机起点分布"></svg>
+    <div>
+      <div id="pfLocation"></div>
+      <div id="pfScope"></div>
+    </div>
+  </div>
+  <details><summary>前沿怎么算？</summary>
+    <div>每个点代表一套完整分工的真实仿真结果。若另一套方案在两项上都不更慢，且至少一项更快，这个点就不在前沿。用未取整的数值判断，位置完全相同的方案并列。虚线只引导阅读，线上没有额外方案。</div>
+    <div>高嫌疑格取先验最高的 5%。平均首次观测对各重点格等权，240 秒是这个均值的参考线。全图时间取最后一个有效格被看到的时刻，不含返航。分区名后的数字是生成开局时的预算，起飞后统一按 240 秒目标执行。v2.2、v2.3 标记各自选择的同一个或不同的候选。</div>
+    <div>参考策略为 v1.9 滚动派工，以及仅适用于 U 形 2003 的按面积九等分。两者使用 v1.9 的后续协作规则。取消勾选可只比较 v2.3 能选的候选。所有前沿只在当前场景和当前显示的方案中计算。</div>
+  </details>
+</section>

@@ -11,6 +11,7 @@ sys.path[:0] = [str(HERE.parents[1] / "uav_swarm"), str(HERE.parent)]
 from run_v23_data import OUT, make, case  # noqa: E402
 from run_v22_comparison import make as previous  # noqa: E402
 from analyze_v23 import validate  # noqa: E402
+from learned.pareto import markup  # noqa: E402
 
 renderer = import_module("global.build")
 NAMES = {"v19": "v1.9 · 滚动派工", "v22": "v2.2 · 规则开局", "v23": "v2.3 · 学习开局"}
@@ -19,6 +20,7 @@ NAMES = {"v19": "v1.9 · 滚动派工", "v22": "v2.2 · 规则开局", "v23": "v
 def build():
     archive = json.loads((OUT / "runs.json").read_bytes())
     validate(archive)
+    chart = markup(archive)
     train = json.loads((OUT / "training.json").read_bytes())
     base = None
     for p, condition in zip(archive["demo"], [0, 3], strict=True):
@@ -44,6 +46,14 @@ def build():
         names=NAMES,
         cases=archive["demo"],
         study=archive["pairs"],
+        location_cases=[
+            dict(item["case"], location=name)
+            for name, item in zip(
+                ("热点移近", "热点移远"),
+                json.loads((HERE / "locations.json").read_bytes())["extra"],
+                strict=True,
+            )
+        ],
         rule=train["selection"]["rule"],
     )
     template = (COMMON / "template.html").read_text(encoding="utf8")
@@ -54,6 +64,9 @@ def build():
     html = (HERE / "template.html").read_text(encoding="utf8")
     for k, v in {
         "controls": controls,
+        "pareto": chart,
+        "pareto.css": (HERE / "pareto.css").read_text(encoding="utf8"),
+        "pareto.js": (HERE / "pareto.js").read_text(encoding="utf8"),
         "data": json.dumps(
             payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False
         ).replace("<", r"\u003c"),

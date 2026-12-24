@@ -1,5 +1,5 @@
 "use strict";
-const allCases = [...cases,...data.study];
+const allCases = [...cases,...data.study,...data.location_cases];
 const partitions = {rcb:"递归二分",balanced:"均衡 Lloyd",lloyd:"Lloyd"};
 const reasons = {
   no_pass:"所有候选都未通过预测筛选，保留原案",
@@ -12,18 +12,24 @@ const reasons = {
 const fmt=x=>x.toFixed(1);
 const signed=x=>x>0?"+"+x:String(x);
 const condition=p=>(p.smoke?"加烟":"静态")+" · "+(p.pause?"停机":"不停机");
-const label=p=>p.seed+" "+p.terrain+" · "+condition(p);
+const label=p=>p.seed+" "+p.terrain+" · "+(p.location?p.location+" · ":"")+condition(p);
 const title=o=>partitions[o.option.name]+" / "+(o.option.proposal===null?"不限":o.option.proposal+" 秒");
 const diff=p=>p.runs.v23.full-p.runs.v22.full;
 const delta=d=>Math.abs(d)<.05?"持平":(d<0?"快 ":"慢 ")+fmt(Math.abs(d))+" 秒";
 const pass=o=>o.pred.breach<=data.rule.risk && o.pred.mean<=240;
 $("rule").textContent="预测重点平均等待不超过 240 秒，且超标风险分不超过 "+data.rule.risk+" 才能入围。预计搜完用时与最快相差 5 秒以内时，先比较收尾，再比较两类重复覆盖之和。原案也过关时，换案须预计节省至少 "+data.rule.gain+" 秒。全部未过关则保留原案。";
-allCases.forEach((p,i)=>$("inspect").add(new Option((i<2?"演示 ":"测试 ")+label(p),i)));
+allCases.forEach((p,i)=>$("inspect").add(new Option((p.location?"位置实验 ":i<2?"演示 ":"测试 ")+label(p),i)));
+
+const showFrontier=mountPareto(i=>{
+  if(i<2)changeScene(i);
+  inspect(i);
+});
 
 function inspect(i){
+  showFrontier(i);
   const p=allCases[i], o=p.options[p.chosen];
   $("inspect").value=i;
-  $("reason").textContent=(i<2?"演示":"独立测试")+" · "+label(p)+"　"+reasons[p.reason]+"。";
+  $("reason").textContent=(p.location?"位置实验":i<2?"演示":"独立测试")+" · "+label(p)+"　"+reasons[p.reason]+"。";
   const feasible=p.options.filter(a=>!a.actual.breach).sort((a,b)=>a.actual.full-b.actual.full);
   const best=feasible[0];
   $("verdict").textContent=o?
@@ -59,7 +65,7 @@ for(let i=0;i<data.study.length;i+=4){
     b.className=d<0?"fast":d>0?"slow":"";
     b.dataset.id=i+c+2;
     b.innerHTML="<small>"+shortLabels[c]+"</small>"+signed(d);
-    b.onclick=()=>{inspect(i+c+2);$("choice").scrollIntoView({block:"start"})};
+    b.onclick=()=>{inspect(i+c+2);$("pareto").scrollIntoView({block:"start"})};
     group.append(b);
   });
   tile.append(group);

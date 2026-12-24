@@ -32,6 +32,9 @@
 #verdict{background:#152337;padding:9px 13px;border-radius:7px;line-height:1.8}
 @media(max-width:1120px){#matrix{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){#matrix{grid-template-columns:1fr}#choice,#caseStats{padding:10px}#choice select{width:100%}#choice h2,#table h2,#caseStats h2{font-size:17px}}
+{{pareto.css}}
+#pareto{--pf-ink:var(--ink);--pf-sub:var(--muted);--pf-front:var(--a);--pf-edge:var(--line);--pf-focus:#c5a5ff;--pf-warm:#ffc58b;--pf-card:var(--panel);background:var(--panel);padding:16px 18px;border:1px solid var(--line);border-radius:12px;scroll-margin-top:10px}
+@media(max-width:620px){#pareto{padding:10px}}
 </style></head>
 <body><main>
 <header>
@@ -40,8 +43,9 @@
 <div class="cases group" id="cases"><button data-case="0">静态烟雾 · 不停机</button><button data-case="1">加烟 · 停机核实</button></div>
 </header>
 <div class="summary"><span>U 形 2003　·　9 架无人机　·　起飞前选一次，飞行中沿用 v2.2 协作规则</span>
-<span><a href="#choice">逐案看预测与实测 ↓</a>　·　<a href="#table">看 64 组独立测试 ↓</a></span></div>
+<span><a href="#pareto">帕累托前沿 ↓</a>　·　<a href="#choice">逐案看预测与实测 ↓</a>　·　<a href="#table">看 64 组独立测试 ↓</a></span></div>
 {{controls}}
+{{pareto}}
 <section id="choice">
 <div class="line"><h2>开局决策复盘</h2><select id="inspect" aria-label="查看一组场景的候选方案"></select></div>
 <p id="reason" aria-live="polite"></p>
@@ -61,7 +65,7 @@
 <button id="reset">重置</button></div></div>
 <p id="finding" aria-live="polite"></p>
 <div class="scroll"><table id="metrics"><thead><tr><th>策略</th><th>搜完 95%</th><th>最后 5%</th><th>全图搜完</th><th>全员落地</th><th>重点平均</th><th>重点 P90</th><th>跨机重叠</th><th>同机重访</th><th>超 240 秒</th></tr></thead><tbody></tbody></table></div>
-<p>每个色块为 v2.3 减 v2.2 的全图用时差，单位为秒。绿色更快，橙色更慢。点任意色块可查看开局预测，顶部回放保留 U 形演示。四列依次为静态不停、静态停机、加烟不停、加烟停机。</p>
+<p>每个色块为 v2.3 减 v2.2 的全图用时差，单位为秒。绿色更快，橙色更慢。点任意色块可查看帕累托前沿与开局预测，顶部回放只演示 U 形原图的两局。四列依次为静态不停、静态停机、加烟不停、加烟停机。</p>
 <div id="matrix"></div>
 <p>每局分别统计，再对所选场景等权平均。同一地图四组条件彼此相关。搜索完成要求所有有效格都被观测到。跨机重叠与同机重访都以已搜格数为分母。每机 500 Wh，仿真上限 4,200 秒，不含随机坠机。</p>
 </section>
@@ -72,4 +76,5 @@
 </main>
 <script id="data" type="application/json">{{data}}</script>
 <script>{{app.js}}</script>
+<script>{{pareto.js}}</script>
 <script>{{study.js}}</script></body></html>
