@@ -334,7 +334,7 @@ class ReplayRecorder:
             "events": len(self.events),
             "event_counts": event_counts,
         }
-        if (getattr(sim, "policy_name", "") in ("dynamic_v2", "dynamic_v3", "dynamic_v4", "dynamic_v5", "dynamic_v6", "dynamic_v8", "dynamic_v9", "dynamic_v20", "dynamic_v21")
+        if (getattr(sim, "policy_name", "") in ("dynamic_v2", "dynamic_v3", "dynamic_v4", "dynamic_v5", "dynamic_v6", "dynamic_v8", "dynamic_v9", "dynamic_v20", "dynamic_v21", "dynamic_v22")
                 and sched is not None):
             if hasattr(sched, "visit_metrics"):
                 vm = sched.visit_metrics()

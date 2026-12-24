@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>v2.2 全图调度 · 重点格等了多久</title>
+<link rel="icon" href="data:,">
+<style>{{style.css}}
+#table{margin-bottom:16px}
+#caseStats{background:var(--panel);padding:16px;border-radius:12px;border:1px solid var(--line)}
+#caseStats p{margin-top:8px}
+#study{margin:12px 0 18px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+#study h3{font-size:14px;color:var(--muted);font-weight:500;margin:0 0 8px}
+#study .barrow{display:grid;grid-template-columns:130px 1fr 55px;align-items:center;gap:10px;line-height:2}
+.barrow i{background:var(--c);height:8px;border-radius:2px}
+.barrow b{text-align:right;font-weight:600;color:var(--c)}
+.barrow{font-size:13px}.barrow span{color:var(--ink)}
+#finding{font-size:15px;color:var(--a)}
+#filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#filters label{color:var(--muted);font-size:13px}
+#filters select{margin-left:6px}
+#metrics tbody tr:nth-child(2){background:#123033}
+@media(max-width:850px){#study{grid-template-columns:1fr}#study .barrow{grid-template-columns:115px 1fr 50px;gap:5px}#caseStats{padding:10px}}
+</style></head>
+<body><main>
+<header>
+  <div><div class="eyebrow">协同搜救　/　实验 16　·　v2.2.0</div>
+  <h1>先搜哪里，多久搜完？</h1></div>
+  <div class="cases group" id="cases"><button data-case="0">静态烟雾 · 不停机</button><button data-case="1">加烟 · 停机核实</button></div>
+</header>
+<div class="summary"><span>U 形 2003　·　9 架无人机　·　14,670 格　/　秒数为重点格平均等待预算</span>
+<span><a href="#table">看 16 张新图的结果 ↓</a>　·　<a href="#caseStats">看单图四组结果 ↓</a></span></div>
+{{controls}}
+<section id="table">
+  <h2>不同地形上的表现 <small>16 个新种子 · 每图 4 个条件 · 与上方演示分开统计</small></h2>
+  <div id="filters">
+    <label>地图<select id="map"><option value="all">全部地形</option></select></label>
+    <label>烟雾<select id="smoke"><option value="all">全部</option><option value="0">静态</option><option value="1">加烟</option></select></label>
+    <label>核实<select id="pause"><option value="all">全部</option><option value="0">不停机</option><option value="1">停机</option></select></label>
+    <button id="reset">重置</button>
+  </div>
+  <p id="finding" aria-live="polite"></p>
+  <div id="study"></div>
+  <p id="stages"></p>
+  <p>两图从零开始，横条越短越好。表格内的时间以秒计，先逐局计算再取均值。重点 P90 是单局中累计看到 90% 重点格的时刻。超预算按整局平均等待结算。</p>
+  <div class="scroll"><table id="metrics"><thead><tr><th>策略</th><th>全图搜完</th><th>全员落地</th><th>重点平均</th><th>重点 P90</th><th>重点最晚</th><th>10 分钟重点覆盖</th><th>跨机重叠</th><th>同机重访</th><th>超预算</th></tr></thead><tbody></tbody></table></div>
+  <details open><summary>最后三行分别关掉了什么？</summary>
+  <p>三行均以 240 秒组为参照。「不调边界」保留相同开局，关闭覆盖 85% 之前的相邻边界调整，仍允许空闲机接力。「固定归属」保持每架机的开局地盘，只取消起飞时先扫热点再接回主线的选项。「全程无前缀」从头禁用该选项，允许重新选择分区和机号。</p>
+  <p>每个条件内共用地图、先验、起点、疑似点和烟雾变化。打开停机后，遇到疑似点才核实。实验固定每机 500 Wh，第 600 秒按条件加烟，不模拟随机坠机。全图搜完要求所有有效格被实际看到。跨机重叠按至少两架机看过的格子占已搜格子的比例计算。同机重访指某架机离开该格后再次看到它，分母同为已搜格数。</p>
+  </details>
+</section>
+<section id="caseStats">
+  <h2>回到 U 形 2003 <small>同一张演示图 · 前两列可回放</small></h2>
+  <p>每格依次为全图搜完用时和第 10 分钟重点格覆盖率。高亮为该列最短搜完用时。v1.9 起飞时只分首批工作，v2.2 为所有格指定负责人。图中实际航迹会因停机、支援、补扫与烟雾改变。</p>
+  <div class="scroll"><table><thead><tr><th>策略</th><th>静态 · 不停机</th><th>加烟 · 停机</th><th>静态 · 停机</th><th>加烟 · 不停机</th></tr></thead><tbody></tbody></table></div>
+</section>
+</main>
+<script id="data" type="application/json">{{data}}</script>
+<script>{{app.js}}</script>
+<script>{{study.js}}</script></body></html>

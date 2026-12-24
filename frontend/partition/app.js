@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const data = JSON.parse($("data").textContent);
 const {n,grid,dt,valid,high,cases} = data;
 const colors = ["#83ccff","#ffa283","#d4afff","#71e4a9","#ff86be","#ffdb70","#adaaff","#51e4e1","#e2f699"];
-const names = {v19:"v1.9　滚动派工",nine:"U 形九等分",lloyd:"Lloyd 分区",balanced:"均衡 Lloyd",rcb:"加权 RCB",hilbert:"Hilbert 分段"};
+const names = data.names || {v19:"v1.9　滚动派工",nine:"U 形九等分",lloyd:"Lloyd 分区",balanced:"均衡 Lloyd",rcb:"加权 RCB",hilbert:"Hilbert 分段"};
 const ids = Object.keys(names);
 const tint = ["#5fdef1","#ffc58b","#75e5b0","#cfb1ff","#ff9eb7","#9bbaff"];
 const clock = t => [Math.floor(t/60),t%60].map(v=>String(v).padStart(2,"0")).join(":");
@@ -142,7 +142,7 @@ function changeScene(id){
   $("early").onclick=()=>{layer="high";seek(reference)};
   $("delay").innerHTML=ids.map((k,i)=>{
     const avg=high.reduce((sum,j)=>sum+runs[k].first[j],0)/high.length;
-    return '<div style="--c:'+tint[i]+'"><span>'+names[k]+'</span><i style="width:'+avg/6+'%"></i><b>'+avg.toFixed(1)+' 秒</b></div>';
+    return '<div style="--c:'+tint[i]+'"><span>'+names[k]+'</span><i style="width:'+Math.min(100,avg/6)+'%"></i><b>'+avg.toFixed(1)+' 秒</b></div>';
   }).join("");
   $("time").max=Math.max(...times);
   $("first").onclick=()=>seek(Math.min(...times));
@@ -180,7 +180,8 @@ for(let i=-1;i<colors.length;i++){
   b.onclick=()=>{pilot=pilot===i?-1:i;render()};
   $("pilots").append(b);
 }
-document.querySelector("tbody").innerHTML=ids.map((k,i)=>'<tr><td style="color:'+tint[i]+'">'+names[k]+"</td>"+cases.map(c=>{
+const caseTable = document.querySelector("#caseStats tbody") || document.querySelector("#table tbody");
+caseTable.innerHTML=ids.map((k,i)=>'<tr><td style="color:'+tint[i]+'">'+names[k]+"</td>"+cases.map(c=>{
   const r=c.runs[k],best=r.full===Math.min(...Object.values(c.runs).map(a=>a.full));
   return '<td class="'+(best?"win":"")+'">'+clock(r.full)+" <span>"+pct(r.high600)+"</span></td>";
 }).join("")+"</tr>").join("");
