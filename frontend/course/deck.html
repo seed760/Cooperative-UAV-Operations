@@ -13,29 +13,13 @@
 <div class="k">无人载具系统 · 课程设计</div>
 <div class="english">SEARCH · VERIFY · GUIDE</div>
 <div class="members">组员：陈家豪　王一陈　佘菁琦<br>汇报人：陈家豪</div></div>
-<aside><p>各位老师、同学好，我是陈家豪。我们小组这次做的是灾害搜救场景下的无人机集群协同搜索仿真。请大家先看一段九架无人机从基地起飞的回放。</p><p>看航迹时请留意两件事。第一，飞机有没有先飞向更可能发现人的位置。第二，大片区域都搜过以后，还有哪些角落一直没人去。今天我们沿着这两条线，介绍整个小组对分工和路径的改进。</p><p>按右方向键进入背景页。下方“前端首页”随时可打开算法对比，带箭头的链接进入本页实验。外部页面用新标签打开，关闭该标签即可回到刚才的进度。</p><cite>无人载具系统课程设计。旧课件中的 V3 对应实验三 A2，本次统一简称 v0.3。动态调度从 v1.1 讲起。</cite></aside>
-</section>
-
-<section class="lesson" data-short data-demo="index.html?demo=start#study" data-link="三版起飞航迹">
-<div class="k">实验背景　 /　 灾区搜索</div>
-<h2>九架无人机分头搜索一片 U 形灾区</h2>
-<p class="lead">道路和居民区帮助我们估计哪里更可能有人。飞机飞近后，传感器才有机会发现疑似目标。</p>
-<div class="content trip single story">
-<figure><canvas id="scene" width="870" height="870" aria-label="九架无人机在 U 形图上前十分钟的实际搜索航迹"></canvas><figcaption>种子 2003　·　v1.1　·　静态烟雾，不停机</figcaption></figure>
-<div><h3>先看地图，再看飞机</h3>
-<div class="legendLine"><i></i>待搜格<i></i>重点格<i></i>已经看过的格子</div>
-<p>全图有 14,670 个有效格。橙色标出嫌疑度最高的 5%，共 734 格。每条彩线代表一架飞机。</p>
-<p>烟雾会缩小视野。开启停机核实时，发现疑似目标的飞机会暂时离开搜索队伍。</p>
-<div class="readouts"><div>全图已搜<b id="rawNow"></b></div><div>重点格已搜<b id="highNow"></b></div></div>
-<div class="scrub"><button data-play="flight"></button><output id="flightTime"></output><input type="range" id="flight" min="0" max="600" step="2" value="600" aria-label="开局飞行秒数"><button data-jump="flight" data-at="0">起飞</button></div></div></div>
-<footer>这段回放按每 2 秒一次的实际航迹和首次观测时间绘制。已搜格按全队共同观测计数。</footer>
-<aside><p>先按“起飞”，请大家看橙色区域。它们是我们根据地形推测更有可能发现人的地方。谁也不能提前告诉无人机，哪一个点真的有人。地图中间的空白允许飞过，不要求覆盖。</p><p>点播放，让大家看各架飞机怎样分散开。飞到十分钟时，重点区已经看过 717 格，全图只看过 7,146 格。分母分别是 734 和 14,670。这一局能看出搜索顺序，但单独一局不能代表平均表现。</p><p>这里先关掉停机，让航迹好读一些。真实实验还会加烟、让飞机停下核实。过渡时可以说，我们需要一个让所有算法面对同样地图和干扰的仿真环境。</p><cite>实验 07 的 u2003.json，v1.1.0。重点格索引来自同一地图的 global.html，已核对第 600 秒的记录。</cite></aside>
+<aside><p>各位老师、同学好，我是陈家豪。我们小组这次做的是灾害搜救场景下的无人机集群协同搜索仿真。我们先从这片 U 形灾区说起，看看机队怎样分头搜索，又怎样在队友停下时接手任务。</p><p>看航迹时请留意两件事。第一，飞机有没有先飞向更可能发现人的位置。第二，大片区域都搜过以后，还有哪些角落一直没人去。今天我们沿着这两条线，介绍整个小组对分工和路径的改进。</p><p>按右方向键进入仿真流程图。下方“前端首页”随时可打开算法对比，带箭头的链接进入本页实验。外部页面用新标签打开，关闭该标签即可回到刚才的进度。</p><cite>无人载具系统课程设计。旧课件中的 V3 对应实验三 A2，本次统一简称 v0.3。动态调度从 v1.1 讲起。</cite></aside>
 </section>
 
 <section class="lesson" data-short data-demo="offline_replay.html" data-link="仿真事件回放">
 <div class="k">仿真架构　 /　 Python 离散时间仿真</div>
 <h2>仿真器每两秒更新一次机队和地图</h2>
-<p class="lead">调度器根据已知信息安排任务。仿真器负责移动飞机、计算视野，记录哪些格子真正被看见。</p>
+<p class="lead">机队根据道路和居民区判断哪里更可能有人。烟雾会缩小视野，发现疑似目标的飞机还可能停下来核实。</p>
 <div class="content architecture">
 <div class="diagram" id="loopDiagram" aria-label="仿真运行流程图">
 <div><canvas id="worldFig" width="420" height="230" aria-label="地图中的重点区与普通区域"></canvas><h3>生成场景</h3><p>地图、基地、烟雾<br>真实目标留在环境中</p></div>
@@ -47,7 +31,7 @@
 <div class="simulationResult"><span>飞行结束</span><span>导出轨迹和事件记录</span><span>在离线网页对照回放</span></div>
 </div>
 <footer>流程示意。仿真按固定步长推进，调度在需要领任务、发生事件或到达复查时刻时触发。</footer>
-<aside><p>可以把仿真器理解成裁判。它手里有完整的地图和目标真值。调度器像领队，只拿到当时可见的信息，包含位置、电量、已搜范围、烟雾和地形先验。</p><p>飞机巡航速度为每秒 10 米，两秒最多走约 20 米。搜索过程中，仿真器按无人机编号依次更新，同一步里后更新的飞机能看到前面的观测。图里把动作和观测分开画，实际每架飞机在自己更新时就能写入覆盖。</p><p>调度器无需每两秒重分全图。遇到停机、烟雾改变或需要新任务，才有必要重新安排。网页只读取记录，所以不需要在课堂上运行 Python。这里一直沿用项目自己的仿真器。</p><cite>sim.py 的 Simulation.step，uav.py 的 update，world.py 的观测逻辑，docs/06 和 docs/07。</cite></aside>
+<aside><p>看左边这张 U 形图，橙色标出嫌疑度最高的 5% 的格子。中间的空白可以飞过，无需搜索。可以把仿真器理解成裁判。它手里有完整的地图和目标真值。调度器像领队，只拿到当时可见的信息，包含位置、电量、已搜范围、烟雾和地形先验。</p><p>飞机巡航速度为每秒 10 米，两秒最多走约 20 米。搜索过程中，仿真器按无人机编号依次更新，同一步里后更新的飞机能看到前面的观测。图里把动作和观测分开画，实际每架飞机在自己更新时就能写入覆盖。</p><p>调度器无需每两秒重分全图。遇到停机、烟雾改变或需要新任务，才有必要重新安排。网页只读取记录，所以不需要在课堂上运行 Python。这里一直沿用项目自己的仿真器。</p><cite>sim.py 的 Simulation.step，uav.py 的 update，world.py 的观测逻辑，docs/06 和 docs/07。</cite></aside>
 </section>
 
 <section class="lesson" data-short data-demo="exp03.html" data-link="实验三旧版对照">
@@ -68,33 +52,41 @@
 
 <section class="lesson" data-short data-demo="offline_replay.html?demo=coverage" data-link="查看第 2 局末帧">
 <div class="k">v0.3 到 v1.1　 /　 实验目标</div>
-<h2>12 人都已确认，地图上仍有 528 格没搜到</h2>
-<p class="lead">同一局里，机队可以找到所有人，也可以留下漏格。我们把这两件事分开记录。</p>
+<h2>目标从尽早确认人员改为优先搜重点区、尽快搜完全图</h2>
 <div class="content">
-<div class="split wide lessonCompare">
-<div><h3>v1.1 停机演示局　·　结束时</h3>
-<div class="people" id="people" aria-label="十二个目标全部确认"></div>
-<div class="meterLabels"><span>已确认 <b>12 / 12 人</b></span><span>全图覆盖 <b>96.875%</b></span></div>
-<div class="coverageBar" aria-label="全图有百分之三点一二五未搜"></div>
-<p class="sub">16,896 个有效格中，机队看到了 16,368 格。橙色部分仍待搜索，这局记为未完成。</p></div>
-<div><h3>v0.3 记录确认进度</h3><p>越早确认到人，任务期间的平均已确认人数就越高。旧实验中，区域认领为 <b>9.06 人</b>，最近优先为 8.94 人。</p>
-<h3>v1.1 记录全图用时</h3><p>每个有效格的中心都至少被看到一次，才停下搜索计时。全员返航另记。</p></div>
-</div></div>
-<footer>左侧是 v1.1 的第 2 局演示，右侧旧指标来自实验三的 32 张图。两批实验的目标与资源设置不同。</footer>
-<aside><p>上页解决了谁负责哪里，但评价时还要说清楚什么叫成功。旧版用整个任务期间平均已经确认的人数，记作 AUC_c。假设总共飞十分钟，第二分钟就确认一个人，他会给后八分钟都贡献分数。仅在最后一刻确认，贡献就小得多。</p><p>32 张旧图上，区域认领最终平均确认 11.28 人，最近优先是 11.50 人。两种指标的排序都可能不同。旧实验还允许按加权覆盖判停，不能把它的任务时长拿来与全图覆盖时间排名。</p><p>打开第 2 局回放。仿真器事后知道 12 个真人都找到了，但调度器在飞行中无法知道剩下的格子里一定没人。于是新版坚持把每个有效格都看一遍。图上的长条按面积比例绘制。</p><cite>实验 03 的 runs.json。demo_dynamic_v1/replays/demo2_verify_pause.json 中 confirmed 为 12，raw_final 为 0.96875，t_full 为空。</cite></aside>
+<div class="split objectives">
+<div><h3>v0.3　确认人员</h3>
+<dl>
+<dt>时间平均已确认人数 AUC<sub>c</sub></dt><dd>越早确认，得分越高。</dd>
+<dt>首次确认时间</dt><dd>从起飞到确认第一名受灾人员。</dd>
+<dt>最终确认人数</dt><dd>任务结束时共确认了多少人。</dd>
+</dl></div>
+<div><h3>v1.1 起　协同搜索</h3>
+<dl>
+<dt>重点区覆盖率</dt><dd>前 10 分钟搜过的重点格占比（嫌疑度前 5%）。</dd>
+<dt>全图完成率与搜完时间 T<sub>full</sub></dt><dd>所有有效格的中心都被看到，才算搜完。</dd>
+<dt>收尾用时 T<sub>full</sub> − T<sub>95</sub></dt><dd>从覆盖 95% 到搜完最后一格的时间。</dd>
+</dl></div></div></div>
+<footer>同图、同机数、同烟雾和停机设置下比较。另测 6、9、12 架三档机队，单独记录全员返航时间。</footer>
+<aside><p>旧版的核心指标是任务期间的平均已确认人数，记作 AUC_c。假设总共飞十分钟，第二分钟就确认一个人，他会给后八分钟都贡献分数。仅在最后一刻确认，贡献就小得多。</p><p>打开第 2 局末帧。仿真器事后知道 12 个真人都找到了，但 16,896 个有效格中还有 528 格没被看到。调度器无法提前断定剩下的格子里没人。我们于是把任务改成优先搜高嫌疑区，并在时限内尽早搜完所有有效格。</p><p>起飞前按嫌疑度取前 5% 的格子作为重点区。达到全图 95% 后剩下的 5% 由实际飞行决定，可能出现在任何位置。完整实验保留未完成局计算完成率，时间对比只取各版共同搜完的地图。比较不同机数时，先看能否按时完成，返航另记。</p><cite>实验 03 的 runs.json，实验 04 演示局 demo2_verify_pause.json，实验 07 的 comparison.py。演示局只举例说明目标变化。</cite></aside>
 </section>
 
 <section class="lesson" data-short data-demo="offline_replay.html?demo=verify" data-link="第 24 秒交接记录">
-<div class="k">v1.1　 /　 逐机派工与事件响应</div>
+<div class="k">v1.1　 /　 事件触发的滚动重规划</div>
 <h2>1 号机停下核实，5 号机接下它的未完任务</h2>
-<p class="lead">调度器逐架评估任务。先排除电量不够返航的任务，再权衡嫌疑度、烟雾下的搜索效率和赶路时间。</p>
+<p class="lead">v1.1 把待搜索工作组织成独立任务，每个任务都有编号、负责人和剩余工作量。</p>
 <div class="content">
-<figure><canvas id="handoff" width="2200" height="500" aria-label="1 号机第 24 秒停机并释放任务，5 号机接单，1 号机第 44 秒另领任务"></canvas></figure>
+<div class="split delegation">
+<div><figure><canvas id="handoff" width="2200" height="500" aria-label="1 号机第 24 秒停机并释放任务，5 号机接单，1 号机第 44 秒另领任务"></canvas></figure>
 <div class="scrub eventControls"><button data-play="pauseTime"></button><input id="pauseTime" type="range" min="0" max="54" value="54" aria-label="事件秒数"><button data-jump="pauseTime" data-at="24">24 秒</button><button data-jump="pauseTime" data-at="42">42 秒</button><button data-jump="pauseTime" data-at="44">44 秒</button></div>
-<p class="captionLine" id="pauseNote"></p>
+<p class="captionLine" id="pauseNote" aria-live="off"></p></div>
+<div><h3>每次派工要考虑的因素</h3>
+<ul><li>区域嫌疑度</li><li>烟雾造成的搜索效率变化</li><li>飞机到达区域的距离</li><li>预计执行时间</li><li>安全返航所需的电量</li></ul></div>
+</div>
+<p class="limit">不过 v1.1 仍然存在<b>逐架贪心</b>的问题。<br>每架飞机倾向于选择对自己最划算的任务，很难考虑自己的选择会给队友造成什么影响。</p>
 </div>
 <footer>第 2 局的真实事件时间线。队友可以先把交接任务排进队列，实际开扫时间取决于它手上的工作。</footer>
-<aside><p>v0.3 已经有补位。v1.1 进一步把剩余工作组织成有编号、有负责人的任务。调度器会根据烟雾、转场、工作量和电量估计价值，必要时把漏格单独列成任务。烟雾变化也能触发复查。</p><p>看 1 号机，它开始负责 T0002。第 24 秒发现一个疑似目标，释放任务并停机。5 号机本来有 T0006，同一秒接到了 T0002，先放进任务队列。接单和立即转向是两个动作。</p><p>第 42 秒核实为假点，1 号机恢复搜索。第 44 秒它认领了 T0013。打开交接记录时先看事件栏。这局每 40 秒存一帧，第 24 秒事件已发生，地图还停在上一帧。v1.1 按顺序给飞机选任务，下一页用两架飞机演示这种顺序的影响。</p><cite>实验 04 演示局 demo2_verify_pause.json，events 第 13 到 18 条。dynamic.py 的 on_candidate_found、_assign_new_task 与 on_step。</cite></aside>
+<aside><p>v0.3 已经有补位。v1.1 进一步把剩余工作组织成有编号、有负责人的任务。调度器会根据烟雾、转场、工作量和电量估计价值，必要时把漏格单独列成任务。先排除电量不足以完成任务并安全返航的方案，再给剩下的任务打分。飞机停机、烟雾变化或任务完成时，调度器根据新状态重新安排接下来的工作，这就叫事件触发的滚动重规划。</p><p>看 1 号机，它开始负责 T0002。第 24 秒发现一个疑似目标，释放任务并停机。5 号机本来有 T0006，同一秒接到了 T0002，先放进任务队列。接单和立即转向是两个动作。</p><p>第 42 秒核实为假点，1 号机恢复搜索。第 44 秒它认领了 T0013。打开交接记录时先看事件栏。这局每 40 秒存一帧，第 24 秒事件已发生，地图还停在上一帧。v1.1 按顺序给飞机选任务，下一页用两架飞机演示这种顺序的影响。</p><cite>实验 04 演示局 demo2_verify_pause.json，events 第 13 到 18 条。dynamic.py 的 on_candidate_found、_assign_new_task 与 on_step。</cite></aside>
 </section>
 
 <section class="lesson" data-short data-demo="index.html?demo=baseline#timing" data-link="v1.1 与 v1.2">
@@ -111,73 +103,76 @@
 </section>
 
 <section class="lesson" data-short data-demo="index.html?demo=baseline#timing" data-link="收尾匹配明细">
-<div class="k">v1.2　 /　 同图配对实验</div>
-<h2>重点区更早被看到，收尾却多用十分钟</h2>
-<p class="lead">相同的 16 张地图，每局 9 架机，开启停机核实，第 10 分钟加烟。两版的全图搜索时限都是 70 分钟。</p>
-<div class="content">
-<div class="split wide results"><div>
-<h3>第 10 分钟，重点格已搜比例</h3>
-<div class="barGroup"><div>v1.1<span><i style="width:55.23%"></i></span><b>55.23%</b></div><div>v1.2<span><i style="width:84.98%"></i></span><b>84.98%</b></div></div>
-<h3>从 95% 覆盖到搜完的平均用时</h3>
-<div class="barGroup"><div>v1.1<span><i style="width:50.11%"></i></span><b>15:02</b></div><div>v1.2<span><i style="width:84.68%"></i></span><b>25:24</b></div></div>
+<div class="k">v1.2　 /　 收尾变慢的原因</div>
+<h2>全队一起算，实际却常常是“手里没活才顺手帮一把”</h2>
+<p class="lead">在两版都搜完的 13 张图上，v1.2 比 v1.1 平均多用 637.7 秒，其中 622.3 秒来自最后 5% 的搜索。</p>
+<div class="content diagnosis">
+<ol class="flow">
+<li>只有空闲机参加匹配<small>队友有活就继续搜原来的区域，暂时不参与新一轮分工。</small></li>
+<li>附近的活已经有人认领<small>身边的区域归队友负责，空闲机没法主动分走一半。</small></li>
+<li>可能只剩远处的漏格<small>先定候选区，再比较转场代价。只剩一个选项，距离再远也没得换。</small></li>
+</ol>
+<div class="split evidence">
+<div><h3>收尾时，求解器有多少选择？</h3>
+<p><b>1,284</b> 次成功分配中，有 <b>1,027</b> 次只有一架机和一个候选区。其中 <b>894</b> 次，另外八架机手里全都有活。</p></div>
+<div><h3>返航电量卡得太紧了吗？</h3>
+<p>复跑这 13 张图，在上述 <b>1,027</b> 次分配中，所有搜索中的飞机都通过了当前返航电量检查。多数队友正在忙自己的任务。</p></div>
 </div>
-<div><h3>收尾时，可选方案很少</h3>
-<div class="math">1,027 / 1,284</div>
-<p>在给出分配结果的匹配中，约八成只有一架可选飞机和一个候选区。</p>
-<p>机队很难换人，但还可以改变飞机进场和扫掠的路线。</p></div></div>
 </div>
-<footer>重点覆盖取全部 16 张。v1.1 搜完 16 张，v1.2 搜完 13 张。收尾用时和匹配次数只看双方搜完的 13 张。</footer>
-<aside><p>每次对比固定地图、起点、烟雾计划和停机点。飞机实际飞到疑似目标的顺序可以不同。完整主实验有 16 张图、6 到 12 架中的三档机数、两种烟雾、停机开关两种，共 192 组。每机 500 Wh，关闭随机坠机。这一页只选其中一组条件。</p><p>重点格是起飞前按嫌疑度排在前 5% 的位置。最后 5% 是实际飞到 95% 后还没搜到的部分。两个百分数很像，指的地方可能完全不同。v1.2 首段改善了 29.75 个百分点，收尾多用 10 分 22 秒。</p><p>打开“收尾匹配明细”。约八成是按匹配次数算的，不等于八成时间只有一架飞机在飞。队友可能正忙，候选区也可能只剩一个。单凭这个数字还无法判定安全门槛过紧。我们因此把注意力转到候选和航线。</p><cite>实验 07。种子 2000 至 2015。v1.2 未完成 2002、2007、2014。前端数据的 samples[10]、t95、tFull 和 tailMatches。</cite></aside>
+<footer>实验 07，9 架机，停机核实，第 10 分钟加烟。统计从 95% 到搜完前有分配结果的匹配次数，每轮只计一次。</footer>
+<aside><p>先讲结果。16 张图里，v1.1 全搜完，v1.2 搜完 13 张。第十分钟的重点区覆盖率从 55.23% 提高到 84.98%。只看共同完成的 13 张图，v1.2 前 95% 平均慢 15.4 秒，收尾却慢了 622.3 秒。</p><p>例如 A 刚空闲，旁边的 B 还要忙三分钟。B 的地有主人，不能直接切一半给 A。只有 A 空闲时，通常只新建一个候选区。清理漏格会先从优先级最高的格子出发。如果它在地图另一头，A 就可能飞很远。距离在后面才参与比较。</p><p>我们逐次复跑，核对了 13 张图的 95% 时刻、搜完时刻和匹配次数。1,027 次一机一区中，894 次另外八架全在搜索且已有任务。没有一次出现搜索中的飞机扣掉返航电量和安全余量后余额不足。这里检查的是当时的返航门槛，接新任务仍须另算执行电量。次数也不能当作飞行时长。</p><p>这给出两个改进方向。先让附近的任务和快空闲的队友进入比较，再让调度器看到每种分配实际要飞的路线。</p><cite>实验 07，种子 2000 至 2015，排除未共同完成的 2002、2007、2014。按 comparison.py 的收尾窗口，在 dynamic_v2.py 的 _record_last_match 处核对任务归属与 _headroom_wh，使用原配置 500 Wh。</cite></aside>
 </section>
 
 <section class="lesson" data-short data-demo="index.html#ablation" data-link="五项单独验证">
-<div class="k">v1.3　 /　 派工时一起选路</div>
+<div class="k">v1.3　 /　 优化一　多方向扫掠</div>
 <h2>同一块地，换个入口就能少飞一段路</h2>
-<p class="lead">先从实际未搜格里组任务。对每架飞机和每个候选区，最多试八种扫法，再把路线成本交给匹配器。</p>
+<p class="lead">每架机先提名最近的 3 个区域，再选 4 个兼顾距离和嫌疑度的区域。合并候选后，每个组合最多试 8 种扫法。</p>
 <div class="content split wide routes">
 <div><figure><canvas id="sweep" width="1240" height="630" aria-label="交互式条带航线，展示不同进入端、扫掠方向和离场距离"></canvas></figure>
 <div class="choices" id="sweepModes"><button data-flip="0"></button><button data-flip="1"></button><button data-flip="2"></button><button id="flyRoute">重飞</button></div></div>
 <div><h3>两种朝向 × 两种推进方向<br>× 两种起扫端</h3><p>蓝线是区内航线，虚线是从飞机进场和出区后去邻区的距离。烟雾越浓，扫线要排得越密。</p>
 <div class="routeCosts" id="routeCosts"></div>
-<p class="sub">预计 45 秒内能空出来的队友也参加计算。只有当前空闲机才会收到新指令。</p></div></div>
+<h3>优化二　预判队友何时空闲</h3><p class="sub">把预计 45 秒内能空出来的队友也算进来。只给当前空闲的飞机下指令。</p></div></div>
 <footer>几何示意，数字为图中直线距离。实际求解还会考虑重点奖励、进场重复、等待和返航安全。邻区是出口估计的参考。</footer>
 <aside><p>把刚才的一条匹配连线放大看。v1.3 先用 16 乘 16 格的窗口，从中去掉无效格、已搜格和有主的格子。旧版本先完成大任务块，再处理遗漏。现在从开头就知道这片地具体还缺哪些格。</p><p>点“起扫端”，看看入口放在另一侧时进场距离变了多少。再换横扫和竖扫，出口也会换位置。进场穿过已搜地带要多付代价。实际只用出口到邻近候选区中心的距离估价，并没有预约下一站。</p><p>只剩不超过 36 格时，还会尝试用一个观测点覆盖多个漏格，再缩短点之间的连线。队友很快空闲时，求解器也估计它从哪里出发。最后一批任务优先压低全队最晚完成时间。</p><cite>docs/11 第二至三节，survey.py、dynamic_v3.py 与 allocation.py。示意矩形为 240 米乘 150 米，采用固定间距以演示几何关系。</cite></aside>
 </section>
 
 <section class="lesson" data-short data-demo="index.html?demo=tail#study" data-link="同步收尾回放">
-<div class="k">v1.3　 /　 U 形图收尾回放</div>
-<h2>同一张 U 形图，最后 5% 从 31 分钟缩到 8 分 06 秒</h2>
-<p class="lead">各自达到 95% 时开始计时。橙色是仍要补搜的格子，彩线是此后飞过的路线。</p>
+<div class="k">v1.3　 /　 优化三　专门处理零散漏格</div>
+<h2>一个观测点可以同时补上多个漏格</h2>
+<p class="lead">当剩余任务很小时，我们引入了集合覆盖和 2-opt 路径优化。</p>
 <div class="content trip">
 <figure><canvas id="tail12" width="700" height="700" aria-label="v1.2 最后一段搜索的实际航迹"></canvas><figcaption>v1.2　<b id="left12"></b></figcaption></figure>
 <figure><canvas id="tail13" width="700" height="700" aria-label="v1.3 最后一段搜索的实际航迹"></canvas><figcaption>v1.3　<b id="left13"></b></figcaption></figure>
-<div><h3>起初都剩约 730 格</h3><p>v1.2 在起飞后 29:44 进入收尾，v1.3 在 21:36 就进入收尾。</p><p id="tailCaption" class="accent"></p><p>从起飞算起，搜完全图分别用了 <b>60:44</b> 和 <b>29:42</b>。</p></div></div>
+<div><h3>先选观测点，再排访问顺序</h3>
+<p>例如两个尚未覆盖的格心相距 <b>80 米</b>，飞机的有效搜索半径为 <b>50 米</b>。那么飞到它们之间，就有机会一次看见两个格子。</p>
+<p>调度器可以先挑出能覆盖更多漏格的观测点，再优化这些观测点之间的访问顺序。</p></div></div>
 <div class="scrub"><button data-play="elapsed"></button><label for="elapsed">收尾已过 <output id="timer"></output></label><input id="elapsed" type="range" min="0" max="1860" step="2" value="486"><button data-time="0">起点</button><button data-time="486">8:06</button><button data-time="1860">31:00</button></div>
-<footer>实验 07，种子 2003，9 架机、静态烟雾、不停机。两版各自在搜完时定格，图中隐藏返航段。</footer>
-<aside><p>先点“起点”。两版刚刚跨过 95%，各剩 730 和 726 格。一次观察能看见好几个格心，跨过 95% 时剩余格数可以略有差异。点播放或直接跳到 8:06。此时右侧已经搜完，左侧还差 374 格。</p><p>让大家看左边穿过整片已搜区的长线。最后 5% 花多少时间，和漏格分布、谁去补、怎么进场都有关系。这里对齐的是各自开始收尾的时刻，两边绝对飞行时间不同。</p><p>点“同步收尾回放”，切到跨机重叠图层并拉到末尾。两版在这段首次形成跨机重叠的格数分别是 6,122 和 306。那是被至少两架机看到过的格子数，不能直接换算成浪费的里程。单局差异来自整套算法，下一页单独拆开验证。</p><cite>实验 07 的 u2003.json。按 t95 截取原始 first 和 tracks，所有时间为分、秒。docs/11 第一节。</cite></aside>
+<footer>U 形图 2003，静态烟雾、不停机。两版分别从覆盖 95% 开始计时，橙色为漏格。回放展示整个版本的效果。</footer>
+<aside><p>单个任务剩下不超过 36 格时，我们尝试用少量观测点覆盖它们。两个格心相距 80 米，中点离它们各 40 米，在 50 米视野内。每次优先选能多看见几个新格的点，再按最近邻串起来。2-opt 会试着把中间一段倒过来走，若两端的连线更短就保留。</p><p>先点“起点”。两版刚刚跨过 95%，各剩 730 和 726 格。一次观察能看见好几个格心，跨过 95% 时剩余格数可以略有差异。点播放或直接跳到 8:06。此时右侧已经搜完，左侧还差 374 格。左侧要到 31:00 才完成。</p><p>让大家看左边穿过整片已搜区的长线。最后 5% 花多少时间，和漏格分布、谁去补、怎么进场都有关系。这里对齐的是各自开始收尾的时刻，两边绝对飞行时间不同。</p><p>点“同步收尾回放”，切到跨机重叠图层并拉到末尾。两版在这段首次形成跨机重叠的格数分别是 6,122 和 306。那是被至少两架机看到过的格子数，不能直接换算成浪费的里程。单局差异来自整套算法，下一页单独拆开验证。</p><cite>实验 07 的 u2003.json。按 t95 截取原始 first 和 tracks，所有时间为分、秒。docs/11 第一节。</cite></aside>
 </section>
 
 <section class="lesson" data-demo="index.html#ablation" data-link="切换停机条件">
 <div class="k">v1.3　 /　 单项验证</div>
-<h2>固定扫掠方向后，32 组实验全部变慢</h2>
+<h2>取消多方向扫掠后，32 组实验全部变慢</h2>
 <p class="lead">换一批地图，每次从完整的 v1.3 出发，只关掉一项功能。横轴表示关掉以后多花的秒数。</p>
 <div class="content split wide">
 <figure><div id="effectsPlot"></div><figcaption>向右表示关掉后更慢，向左表示关掉后更快</figcaption></figure>
-<div><h3>自由选方向贡献最稳定</h3><div class="math">+239.25 秒</div><p>只保留一种固定横扫后，平均多飞近四分钟。</p><p>取消队友预判，停机组平均多花 <b>75.75 秒</b>，不停机组多花 13.88 秒。</p><p>出口估计的效果随场景变化。</p></div></div>
+<div><h3>自由选方向贡献最稳定</h3><div class="math">+239.25 秒</div><p>只允许一种扫法后，平均多花近四分钟。</p><p>取消队友预判，停机组平均多花 <b>75.75 秒</b>，不停机组多花 13.88 秒。</p><p>出口估计的效果随场景变化。</p></div></div>
 <footer>种子 3000 至 3015，9 架机，加烟，停机和不停机各 16 组。五个变化量分别测得，不能直接相加。</footer>
 <aside><p>刚才的 U 形图是一局，看上去很有说服力，但它还不能告诉我们哪条规则最有用。所以换一批种子，其他条件保持一致，一次只关掉一个功能。这种做法叫消融实验。</p><p>点“切换停机条件”，依次看不停机和停机。忽略出口距离时，不停机组快了 30.63 秒，停机组却慢了 20.25 秒。下一站可能被别的飞机抢先认领，原来的出口估价就会失准。这个解释还需要逐事件核对。</p><p>这里可以收住结论。灵活选择扫掠方向在这批图上的收益最稳定。预测快要空闲的队友也有帮助。固定关闭其他几项的效果有正有负，不能把版本总收益都算在某一个设计头上。</p><cite>exp07_paired/holdout.json，32 组新条件。按对照方案全图时间减去 v1.3 全图时间，再逐组取平均。</cite></aside>
 </section>
 
 <section class="lesson" data-short data-demo="index.html?demo=summary#timing" data-link="三版耗时拆解">
 <div class="k">阶段复盘　 /　 v0.3 至 v1.3</div>
-<h2>从划分责任区到联合选路，收尾时间明显缩短</h2>
+<h2>v1.3 比 v1.2 平均早搜完 27 分 10 秒</h2>
 <div class="content review">
 <ol class="flow"><li>v0.3　划责任区<small>从热点向外扩张</small></li><li>v1.1　按事件改派<small>漏格也要有人搜</small></li><li>v1.2　机队一起选<small>比较多种分配组合</small></li><li>v1.3　派工时选路<small>把进场和扫法算进去</small></li></ol>
 <div class="stageReview"><h3>三版共同搜完的 13 张图　<span class="key95">前 95%</span>　<span class="key5">最后 5%</span></h3><div id="firstThree"></div></div>
-<p class="captionLine">在相同的 13 张图上，v1.3 比 v1.2 平均早搜完 27 分 10 秒，其中约 18 分钟来自收尾。</p>
+<p class="limit"><strong>v1.3 的局限</strong>　扫线沿格心排列，两侧视野没用足时，一趟可能少扫一行。<br>同样是 320 米见方的区域，浓烟区更费时，空闲机还无法主动分担队友的任务。</p>
 </div>
 <footer>9 架机、加烟、停机。完成数以全部 16 张为分母，用时取共同完成图的均值。旧版 v0.3 单独评价确认进度。</footer>
-<aside><p>这一段可以用四句话复习。v0.3 开始认领一片地，v1.1 给剩下的工作找负责人，v1.2 把多架飞机放到一起选，v1.3 再让每个组合带上具体路线。</p><p>取同一批 13 张图，v1.2 的全图用时是 58 分 34 秒，v1.3 是 31 分 24 秒。差距里，达到 95% 提前了约 8 分 55 秒，收尾又省了约 18 分 16 秒。各段独立取整，所以合计可能差一秒。</p><p>若只讲前半段，到这里可以停。继续讲时，下一步就看条带本身的宽度。即使方向已经选好，传感器的视野是否用足，仍然会影响同一架机重复飞过多少地方。</p><cite>实验 07 的同图配对，种子 2000 至 2015。v1.2 有三张图超时或未完成，用时统计排除这些图，完成率保留。</cite></aside>
+<aside><p>这一段可以用四句话复习。v0.3 开始认领一片地，v1.1 给剩下的工作找负责人，v1.2 把多架飞机放到一起选，v1.3 再让每个组合带上具体路线。</p><p>取同一批 13 张图，v1.2 的全图用时是 58 分 34 秒，v1.3 是 31 分 24 秒。差距里，达到 95% 提前了约 8 分 55 秒，收尾又省了约 18 分 16 秒。各段独立取整，所以合计可能差一秒。</p><p>这版能换方向，也能预计队友快忙完了。但扫线放在哪里、两个同样大的区域要飞多久、忙着的队友能不能分点活给我，仍然值得改进。接下来我们先把一条航线放大，看它的视野到底用了多少。</p><cite>实验 07 的同图配对，种子 2000 至 2015。v1.2 有三张图超时或未完成，用时统计排除这些图，完成率保留。</cite></aside>
 </section>
 
 <section data-demo="v14_compare.html" data-link="自适应扫掠对照">

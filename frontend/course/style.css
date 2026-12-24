@@ -153,12 +153,6 @@ button[aria-pressed=true],#next{color:#135b99;font-weight:600}
 .choices{display:flex;gap:10px;justify-content:center;margin-top:12px}
 .story{grid-template-columns:456px 1fr;gap:65px}
 .story canvas{width:415px}
-.legendLine{display:flex;align-items:center;gap:10px;font-size:19px;margin:16px 0 22px}
-.legendLine i{display:block;width:19px;height:19px;background:#d9e6f1}
-.legendLine i+i{background:#ffae45;margin-left:17px}
-.legendLine i:last-of-type{background:#97d6c7}
-.readouts{display:flex;gap:55px;font-size:18px;color:var(--sub);margin:21px 0}
-.readouts b{display:block;font-size:30px;color:#135a8d}
 .scrub output{min-width:58px;font-size:20px;color:#125785}
 .diagram{display:grid;grid-template-columns:repeat(4,1fr);gap:50px;text-align:center}
 .diagram>div{position:relative}
@@ -175,20 +169,25 @@ button[aria-pressed=true],#next{color:#135b99;font-weight:600}
 .steps li::before{content:counter(task,decimal-leading-zero);position:absolute;left:0;top:0;color:#80a4bd;font:26px/1.5 Georgia}
 .steps li b{color:#165589;font-size:23px;display:block;margin-bottom:3px}
 .steps li:last-child{padding-bottom:5px}
-.lessonCompare h3{margin-bottom:20px}
-.people{display:flex;justify-content:space-around;gap:6px;margin:34px 0 44px}
-.people:before{content:"";width:100%;height:73px;background:radial-gradient(circle at 50% 13px,#16796f 11px,transparent 12px) 0 0 / calc(100% / 12) 100%,radial-gradient(ellipse 20px 38px at 50% 66px,#16796f 19px,transparent 20px) 0 0 / calc(100% / 12) 100%}
-.meterLabels{display:flex;justify-content:space-between;font-size:21px}
-.coverageBar{height:32px;background:linear-gradient(90deg,#16796f 96.875%,#ef9034 96.875%);margin:13px 0 20px}
+.objectives h3{font-size:28px;padding-bottom:16px;border-bottom:3px solid #86a8c2}
+.objectives>div+div h3{color:var(--a);border-color:#2b918c}
+.objectives dl{margin:0}
+.objectives dt{font-size:24px;font-weight:600;margin-top:24px}
+.objectives sub{font-size:70%;line-height:0}
+.objectives dd{font-size:20px;margin:6px 0 0;color:var(--sub)}
+.delegation{grid-template-columns:2.1fr 1fr;column-gap:46px}
+.delegation ul{padding-left:1.25em;font-size:21px;line-height:2;margin:0}
+.delegation li::marker{color:#2776a6}
+.delegation .captionLine{font-size:20px;margin-top:14px;min-height:3.3em}
+.limit{border-top:1px solid var(--line);padding-top:13px;font-size:21px}
+.diagnosis{gap:52px}
+.diagnosis small,.evidence p,.objectives dd,.limit,.lesson .trip p{text-wrap:pretty}
+.diagnosis .flow small{font-size:20px;line-height:1.6;margin-top:10px}
+.evidence h3{font-size:24px}
+.evidence p{font-size:21px;line-height:1.7}
+.evidence b{font-size:25px}
 .captionLine{font-size:23px;line-height:1.65;color:#155581}
 .math{font-size:44px;font-weight:620;color:#066f68;line-height:1.35;margin:18px 0 20px}
-.barGroup{margin:18px 0 40px}
-.barGroup:last-child{margin-bottom:0}
-.barGroup>div{display:grid;grid-template-columns:60px 1fr 98px;align-items:center;gap:12px;margin:14px 0;font-size:22px}
-.barGroup span{height:27px;background:#edf3f8}
-.barGroup i{display:block;height:100%;background:#819eb7}
-.barGroup>div+div i{background:#1a689e}
-.barGroup b{color:var(--fg);text-align:right}
 .routes{gap:42px;grid-template-columns:1.5fr 1fr}
 .routeCosts{font-size:19px;color:var(--a);font-weight:600;margin:18px 0}
 .routes .choices button{padding-inline:12px}
@@ -215,14 +214,14 @@ button[aria-pressed=true],#next{color:#135b99;font-weight:600}
   .english{font-size:14px}
   .members{font-size:16px;margin-top:38px}
   h2{font-size:26px}
-  .story,.routes{grid-template-columns:minmax(0,1fr);gap:18px}
+  .objectives h3{font-size:20px;padding-bottom:9px}
+  .objectives dt{font-size:18px;margin-top:14px}
+  .objectives dd,.delegation ul,.delegation .captionLine,.limit,.evidence p,.diagnosis .flow small{font-size:16px}
+  .evidence h3,.evidence b{font-size:18px}
+  .diagnosis{gap:22px}
+  .story,.routes,.delegation{grid-template-columns:minmax(0,1fr);gap:18px}
   .story canvas,.trip.single.story canvas{width:100%;max-width:375px}
   .story>*{min-width:0}
-  .legendLine{font-size:13px;gap:5px;flex-wrap:wrap}
-  .legendLine i{width:13px;height:13px}
-  .legendLine i+i{margin-left:4px}
-  .readouts{font-size:15px;gap:20px}
-  .readouts b{font-size:18px}
   .diagram{grid-template-columns:1fr 1fr;gap:22px 9px}
   .diagram h3{font-size:17px}
   .diagram p{font-size:13px}
@@ -232,13 +231,12 @@ button[aria-pressed=true],#next{color:#135b99;font-weight:600}
   .simulationResult span+span::before{padding-right:4px}
   .steps li{font-size:16px;padding-left:32px}
   .steps li::before,.steps li b{font-size:17px}
-  .meterLabels,.captionLine,.routeCosts{font-size:16px}
-  .people{margin:4px 0 16px}
-  .people:before{height:45px;background:radial-gradient(circle at 50% 11px,#16796f 6px,transparent 7px) 0 0 / calc(100% / 12) 100%,radial-gradient(ellipse 9px 24px at 50% 42px,#16796f 8px,transparent 9px) 0 0 / calc(100% / 12) 100%}
+  .captionLine,.routeCosts{font-size:16px}
   .choices{gap:5px;flex-wrap:wrap}
+  .eventControls{display:grid;grid-template-columns:repeat(3,1fr)}
+  .eventControls input{grid-column:2/4;width:100%}
   .scrub button,.choices button,.routes .choices button{padding:6px;font-size:14px}
   .math{font-size:31px}
-  .barGroup>div{grid-template-columns:40px 1fr 63px;font-size:16px}
   #firstThree>div{grid-template-columns:37px 1fr 40px;gap:4px;font-size:14px}
   #firstThree>div>span{grid-column:2/4}
   #firstThree i{font-size:11px;min-width:38px}

@@ -4,22 +4,6 @@ const navy="#1b446e", blue="#2167ae", teal="#087d73", amber="#be5a17";
 const inks=["#087d73","#1c65a8","#db8930","#68589a","#428045","#b84f51",
   "#268da4","#ad8a30","#9c5482","#5f79c0","#a1714f","#4f9090"];
 const high=new Set(u.high);
-const sceneRun=u.start;
-function openingFlight(){
-  const t=+$("flight").value;
-  const frame=base("scene",u,i=>sceneRun.first[i]<=t?"#97d6c7":high.has(i)?"#ffae45":"#d9e6f1");
-  sceneRun.tracks.forEach((p,i)=>{
-    const path=p.slice(0,1+t/2).map(frame.xy);
-    line(frame.c,path,inks[i],3.6);
-    dot(frame.c,...path.at(-1),11,"white");
-    dot(frame.c,...path.at(-1),8,inks[i]);
-  });
-  $("flightTime").textContent=clock(t);
-  const count=sceneRun.first.filter(v=>v<=t).length;
-  const priority=u.high.filter(i=>sceneRun.first[i]<=t).length;
-  $("rawNow").textContent=count.toLocaleString("en-US")+" / 14,670";
-  $("highNow").textContent=priority+" / 734";
-}
 function growth(){
   const a=D.a2, depth=+$("growth").value;
   const {c,xy}=base("growthMap",a,i=>a.depth[i]<=depth?inks[a.owner[i]]:"#dae6ef");
@@ -72,15 +56,15 @@ function handoff(){
   c.clearRect(0,0,2200,500);
   const segment=(y,start,end,color,name)=>{
     c.fillStyle=color;c.fillRect(at(start),y-57,at(end)-at(start)-3,114);
-    if(name)letter(c,name,at((start+end)/2),y,"white",35);
+    if(name)letter(c,name,at((start+end)/2),y,"white",43);
   };
   for(const n of [0,24,42,44,54]){
     const x=at(n);
     line(c,[[x,97],[x,437]],"#adbed0",2,[7,8]);
-    letter(c,n+" 秒",x+(n===42?-33:n===44?34:0),55,navy,32);
+    letter(c,n+" 秒",x+(n===42?-49:n===44?49:0),55,navy,40);
   }
   for(const [uid,y] of [[1,178],[5,369]]){
-    letter(c,uid+" 号机",93,y,navy,43,"center",600);
+    letter(c,uid+" 号机",93,y,navy,49,"center",600);
   }
   segment(178,0,24,blue,"搜索任务 T0002");
   segment(178,24,42,amber,"停机核实");
@@ -102,7 +86,6 @@ function handoff(){
 let timerId=0, activeId="";
 const playButton=id=>document.querySelector('[data-play="'+id+'"]');
 const clocks={
-  flight:[openingFlight,48,"播放起飞"],
   growth:[growth,8,"播放分区"],
   pauseTime:[handoff,6,"播放交接"],
   elapsed:[updateTail,80,"播放收尾"]
@@ -260,7 +243,7 @@ svg("effectsPlot","五项改动后相对 v1.3 增加的平均用时，单位秒"
   [0,100,200].forEach(t=>{stroke(zero+1.32*t,43,zero+1.32*t,377,"#b4c5d6");label(zero+1.32*t,32,t+" 秒")});
   D.changes.forEach(([value],i)=>{
     const y=82+66*i,ink=value>0?blue:amber;
-    label(0,y+7,["固定横扫","取消空闲预判","忽略出口距离","取消重复惩罚","漏格也用条带扫"][i],"start",navy,22);
+    label(0,y+7,["取消多方向扫掠","取消空闲预判","忽略出口距离","取消重复惩罚","漏格也用条带扫"][i],"start",navy,22);
     stroke(zero,y,zero+value*1.32,y,ink,26);
     label(zero+Math.max(0,value)*1.32+11,y+7,(value>0?"+":"")+value.toFixed(2),"start",ink,22);
   });

@@ -54,9 +54,6 @@ for(const v of [18,19]){
 function updateTail(){
   const elapsed=+$("elapsed").value;
   $("timer").textContent=clock(elapsed);
-  $("tailCaption").textContent=elapsed<486?"先看两边散落的漏格，再看飞机从哪里赶来。":
-    elapsed===486?"过了 8:06，v1.3 已搜完，v1.2 还剩 374 格。":
-    elapsed<1860?"v1.3 已搜完。v1.2 还需要 "+clock(1860-elapsed)+" 才能补齐漏格。":"两版都搜完了。v1.2 的收尾多用 22 分 54 秒。";
   for(const n of [2,3]){
     const r=u["v1."+n+".0"], t=Math.min(elapsed,r.tail);
     const f=base("tail1"+n,u,i=>r.first[i]>r.t95+t?"#ffae45":"#244960");

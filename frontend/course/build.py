@@ -41,6 +41,8 @@ def collect():
     assert [p["seed"] for p in group if not p["runs"]["v1.2.0"]["tFull"]] == [2002, 2007, 2014]
     counts = [p["runs"]["v1.2.0"]["tailMatches"] for p in common]
     assert sum(r["oneToOne"] for r in counts) == 1027 and sum(r["total"] for r in counts) == 1284
+    gap = times[1][2] - times[0][2]
+    assert round(gap, 1) == 637.7 and round(gap - times[1][1] + times[0][1], 1) == 622.3
     u = read("exp07_paired/u2003")
     cross = {}
     for version, folder in [(18, "exp12_joint"), (19, "exp13_finish")]:
@@ -70,10 +72,7 @@ def collect():
     for k in ("v19", "b240"):
         demo[k] = dict(owner=owners[k]["owner"])
     demo["high"] = world["high"]
-    run = u["runs"]["v1.1.0"]
-    demo["start"] = dict(first=run["first"], tracks=run["tracks"], full=run["full"], t95=run["t95"])
-    assert sum(t <= 600 for t in run["first"]) == 7146
-    assert sum(run["first"][i] <= 600 for i in demo["high"]) == 717
+    assert len(demo["high"]) == 734
     assert sum(t > 1784 + 486 for t in demo["v1.2.0"]["first"]) == 374
     assert [round(mean(p["runs"][v]["samples"][10][1]*100 / p["high"] for p in group), 2)
             for v in versions[:3]] == [55.23, 84.98, 95.13]
