@@ -158,7 +158,7 @@ select{padding:5px 8px}
   const {pairs, cases} = JSON.parse($('data').textContent);
   const clock = t => Number.isFinite(t)
     ? Math.floor(t / 60) + '′' + String(t % 60).padStart(2, '0') + '″' : '—';
-  function replay(study) {
+  function replay(study, initialTime = study.event.t) {
     const {event, cells, n, grid, start, dt, skip, full} = study;
     const sides = [skip, full];
     const colors = ['#67c4ff', '#67ebbd'];
@@ -186,7 +186,7 @@ select{padding:5px 8px}
     slider.min = start;
     slider.max = end;
     slider.step = dt;
-    slider.value = event.t;
+    slider.value = initialTime;
     $('scene').textContent = '第 '+event.t+' 秒，'+(event.paused?'3 号机停下来核实':'两架搜索中的飞机重新划界');
     $('firstId').textContent = '● '+event.ids[0]+' 号机';
     $('secondId').textContent = '● '+event.ids[1]+' 号机';
@@ -399,7 +399,14 @@ select{padding:5px 8px}
     const study = cases[+$('example').value];
     select(Math.max(0,rows.findIndex(p => p.seed===study.seed && p.fleet===9 && p.smoke && p.pause===study.event.paused)));
   }
-  let dispose = replay(cases[0]);
+  const params = new URLSearchParams(location.search);
+  const index = Math.max(0, cases.findIndex(c => String(c.seed) === params.get('seed')));
+  const study = cases[index];
+  $('example').value = String(index);
+  const t = Number(params.get('t'));
+  const step = (t - study.start) / study.dt;
+  const validTime = Number.isInteger(step) && step >= 0 && step < study.full.tracks.length;
+  let dispose = replay(study, validTime ? t : study.event.t);
   $('example').onchange = () => {
     dispose();
     dispose = replay(cases[+$('example').value]);

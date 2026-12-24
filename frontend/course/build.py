@@ -44,16 +44,29 @@ def collect():
     gap = times[1][2] - times[0][2]
     assert round(gap, 1) == 637.7 and round(gap - times[1][1] + times[0][1], 1) == 622.3
     u = read("exp07_paired/u2003")
-    cross = {}
-    for version, folder in [(18, "exp12_joint"), (19, "exp13_finish")]:
-        scene = read(folder + f"/cross2004_v{version}")
-        if cross:
-            assert cross["valid"] == scene["valid"] and cross["n"] == scene["n"]
-        cross.update({key: scene[key] for key in ["n", "grid", "valid"]})
-        run = scene["run"]
-        cross[str(version)] = dict(first=run["first"], tracks=[t[640:681] for t in run["tracks"]])
-    assert [sum(t > 1360 for t in cross[str(k)]["first"]) for k in (18, 19)] == [298, 33]
+    # 十字图只在前端回放中展示，课件仅核对讲稿用到的统计。
+    for folder, version, left, done in [("exp12_joint", 18, 298, 1502),
+                                        ("exp13_finish", 19, 33, 1374)]:
+        run = read(f"{folder}/cross2004_v{version}")["run"]
+        assert sum(t > 1360 for t in run["first"]) == left and run["full"] == done
+        if version == 19:
+            assert [(r["t_s"], r["from_uav_id"], r["to_uav_id"], len(r["cells"]))
+                    for r in run["relays"][:2]] == [(1216, 4, 3, 145), (1238, 6, 0, 98)]
+    finish = read("exp13_finish/runs")["pairs"]
+    cross, = (p for p in finish if p["seed"] == 2004 and p["fleet"] == 9
+              and p["smoke"] and not p["pause"])
+    assert cross["runs"]["full"]["doubles"] == 0
+    saved = [p["runs"]["base"]["full"] - p["runs"]["full"]["full"]
+             for p in finish if p["sample"] == "new"]
+    assert len(saved) == 64 and round(mean(saved), 2) == 39.22
+    assert (sum(t > 0 for t in saved), saved.count(0), sum(t < 0 for t in saved)) == (50, 9, 5)
+    turn = read("exp12_joint/u2003")
+    assert turn["event"]["ids"] == [0, 3] and sum(t > 198 for t in turn["full"]["first"]) == 130
+    assert turn["event"]["t"] == 58 and min(turn["full"]["first"]) > 58
+    assert (max(turn["full"]["first"]), turn["full"]["full"]) == (252, 1534)
     event = read("exp12_joint/cross2004")
+    assert cross["digest"] == event["digest"] and event["event"]["ids"] == [0, 4]
+    assert event["event"]["kind"] == "recut" and event["event"]["moved"] == 285
     assert [max(event[k]["first"]) for k in ("skip", "full")] == [1048, 988]
     assert [event[k]["full"] for k in ("skip", "full")] == [1360, 1502]
     world = embedded("global.html", "data")
@@ -123,7 +136,7 @@ def collect():
     best = mean(min(r["total"] for r in c["runs"].values()) for c in samples)
     assert round((1 - best / baseline) * 100, 2) == 4.81
     return dict(a2=partition(), changes=changes, times=times, gains=gains, u=demo,
-                cross=cross, points=points, rows=rows, fill=fill)
+                points=points, rows=rows, fill=fill)
 
 
 def partition():

@@ -73,10 +73,6 @@ function showOpening(version) {
 }
 for (const b of $("openingModes").children) b.onclick = () => showOpening(b.dataset.opening);
 showOpening("v1.6.0");
-for(const v of [18,19]){
-  const d=D.cross[v];
-  tracks(base("cross"+v,D.cross,i=>d.first[i]>1360?"#ffb370":dim),d.tracks,4);
-}
 function updateTail(){
   const elapsed=+$("elapsed").value;
   $("timer").textContent=clock(elapsed);
