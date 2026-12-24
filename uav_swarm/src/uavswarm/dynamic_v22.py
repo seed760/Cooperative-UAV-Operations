@@ -156,10 +156,8 @@ class DynamicV22Scheduler(DynamicV9Scheduler):
             profile.wait + profile.count * approach,
         )
 
-    def _opening(self, starts):
-        ids = np.flatnonzero(self._cleanup_free_mask(self.sim))
-        count = int(self.high_flat[ids].sum())
-        best = None
+    def _candidate_edges(self, starts, ids):
+        """各分区的可行路线共用同一份安全与覆盖规则。"""
         for name, parts in partitions(
             ids, self.world.n, self.xy, self.work, [s.xy for s in starts]
         ):
@@ -178,6 +176,13 @@ class DynamicV22Scheduler(DynamicV9Scheduler):
                     edges[i, j] = [
                         c for p in choices if (c := self._option(s, p)) is not None
                     ]
+            yield name, parts, edges
+
+    def _opening(self, starts):
+        ids = np.flatnonzero(self._cleanup_free_mask(self.sim))
+        count = int(self.high_flat[ids].sum())
+        best = None
+        for name, parts, edges in self._candidate_edges(starts, ids):
             team = choose_team(len(starts), edges, count, self.budget)
             self.stats["match_solves"] += 1
             self.stats["candidate_regions"] += len(parts)

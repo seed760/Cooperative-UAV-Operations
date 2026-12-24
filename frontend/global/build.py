@@ -25,6 +25,11 @@ NAMES = {
 def replay(p, key):
     r = Trace()
     sim = make(p, key, recorder=r)
+    return extract(p, key, sim, r)
+
+
+def extract(p, key, sim, r):
+    """将本次飞行逐项与存档核对，供全局分区和学习开局实验共用。"""
     tasks = list(sim.scheduler.tasks.values())
     links = sum(connected(t.cells, sim.world.n) for t in tasks)
     sim.run()

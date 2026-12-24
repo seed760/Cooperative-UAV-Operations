@@ -1,0 +1,4 @@
+# Training only, in addition to the simulator environment.
+lightgbm==4.7.0
+numpy==2.5.4
+scipy==1.18.1
