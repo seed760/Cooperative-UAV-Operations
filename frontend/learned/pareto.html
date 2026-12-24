@@ -9,10 +9,17 @@
     <button type="button" data-pf="2">热点移近</button>
     <button type="button" data-pf="3">热点移远</button>
     <span>U 形 2003 · 9 架</span>
+    <div id="pfExamples"></div>
   </div>
   <div class="pf-tools">
     <label>横轴 <select id="pfMetric"><option value="mean">重点格平均首次观测</option><option value="p90">搜完 90% 重点格</option><option value="last">搜完全部重点格</option></select></label>
     <label><input type="checkbox" id="pfRefs" checked>加入参考策略</label>
+  </div>
+  <div id="pfVersions" aria-label="定位各版本实际选择的方案"></div>
+  <div id="pfLab">
+    <div class="pf-trial"><b>逐步加回规则</b><span>事后复盘 · 点击查看这局会选哪个点</span></div>
+    <div id="pfSteps"></div>
+    <div id="pfEffect" aria-live="polite"></div>
   </div>
   <div class="pf-layout">
     <div>
@@ -32,9 +39,11 @@
       <div id="pfScope"></div>
     </div>
   </div>
-  <details><summary>前沿怎么算？</summary>
+  <details><summary>前沿和规则复盘怎么算？</summary>
+    <div>「错过双优」只查新测试中的开局候选，按重点平均与全图用时都严格优于 v2.4 且重点平均不超过 240 秒筛选。点击会切回平均时间。各版本按钮始终指向实际选中方案。</div>
+    <div>复盘从只要求预计提速开始，依次加回 240 秒等待预算、等待增量限制与两倍收益要求、模型分歧余量。按起飞前预测重选，再查同一候选的实测成绩。前三步仅用于解释选择，最后一步才是 v2.4 的实际决策。切换横轴不会重选。</div>
     <div>每个点代表一套完整分工的真实仿真结果。若另一套方案在两项上都不更慢，且至少一项更快，这个点就不在前沿。用未取整的数值判断，位置完全相同的方案并列。虚线只引导阅读，线上没有额外方案。</div>
-    <div>高嫌疑格取先验最高的 5%。平均首次观测对各重点格等权，240 秒是这个均值的参考线。全图时间取最后一个有效格被看到的时刻，不含返航。分区名后的数字是生成开局时的预算，起飞后统一按 240 秒目标执行。v2.2、v2.3 标记各自选择的同一个或不同的候选。</div>
-    <div>参考策略为 v1.9 滚动派工，以及仅适用于 U 形 2003 的按面积九等分。两者使用 v1.9 的后续协作规则。取消勾选可只比较 v2.3 能选的候选。所有前沿只在当前场景和当前显示的方案中计算。</div>
+    <div>高嫌疑格取先验最高的 5%。平均首次观测对各重点格等权，240 秒是这个均值的参考线。全图时间取最后一个有效格被看到的时刻，不含返航。分区名后的数字是生成开局时的预算，起飞后统一按 240 秒目标执行。v2.2、v2.3、v2.4 标记各自选中的候选。多个版本共用一个点时，只计一套方案。</div>
+    <div>参考策略为 v1.9 滚动派工，以及仅适用于 U 形 2003 的按面积九等分。两者使用 v1.9 的后续协作规则。取消勾选可只比较开局候选。没有可行开局时单列回退结果。所有前沿只在当前场景和当前显示的方案中计算。</div>
   </details>
 </section>

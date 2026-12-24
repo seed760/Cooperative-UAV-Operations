@@ -50,8 +50,12 @@ def case(seed, shape, condition):
 
 
 def make(p, mode="learned", recorder=None, **params):
+    return opening_sim(p, "dynamic_v23", "exp17", mode, recorder, params)
+
+
+def opening_sim(p, policy, experiment, mode, recorder, params):
     cfg = config(p)
-    opt = load_config(ROOT / "configs/exp17_dynamic_v23.yaml")["dynamic_v23"]
+    opt = load_config(ROOT / f"configs/{experiment}_{policy}.yaml")[policy]
     opt.update(
         verify_pause=p["pause"], smoke_changes=cfg["dynamic_v9"]["smoke_changes"]
     )
@@ -60,11 +64,11 @@ def make(p, mode="learned", recorder=None, **params):
     ]:
         raise ValueError("公共配置变化")
     opt["learning"] = dict(mode=mode, **params)
-    cfg["dynamic_v23"] = opt
+    cfg[policy] = opt
     return Simulation(
         cfg,
         p["seed"],
-        "dynamic_v23",
+        policy,
         shape_index=p["shape"],
         recorder=recorder or Timing(),
     )

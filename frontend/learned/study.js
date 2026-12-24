@@ -1,5 +1,5 @@
 "use strict";
-const allCases = [...cases,...data.study,...data.location_cases];
+const allCases = [...cases,...data.study,...data.history,...data.location_cases];
 const partitions = {rcb:"递归二分",balanced:"均衡 Lloyd",lloyd:"Lloyd"};
 const reasons = {
   no_pass:"所有候选都未通过预测筛选，保留原案",
@@ -9,42 +9,67 @@ const reasons = {
   faster:"预计节省至少 "+data.rule.gain+" 秒，换用新方案",
   no_global_plan:"没有可行的全图分配，回退到滚动派工"
 };
+const gateNames={base:"原案",wait:"等待增幅过大",budget:"预计超预算",small_gain:"收益不足",pass:"通过"};
 const fmt=x=>x.toFixed(1);
 const signed=x=>x>0?"+"+x:String(x);
 const condition=p=>(p.smoke?"加烟":"静态")+" · "+(p.pause?"停机":"不停机");
 const label=p=>p.seed+" "+p.terrain+" · "+(p.location?p.location+" · ":"")+condition(p);
 const title=o=>partitions[o.option.name]+" / "+(o.option.proposal===null?"不限":o.option.proposal+" 秒");
-const diff=p=>p.runs.v23.full-p.runs.v22.full;
+const diff=(p,k)=>p.runs[k].full-p.runs.v22.full;
 const delta=d=>Math.abs(d)<.05?"持平":(d<0?"快 ":"慢 ")+fmt(Math.abs(d))+" 秒";
 const pass=o=>o.pred.breach<=data.rule.risk && o.pred.mean<=240;
-$("rule").textContent="预测重点平均等待不超过 240 秒，且超标风险分不超过 "+data.rule.risk+" 才能入围。预计搜完用时与最快相差 5 秒以内时，先比较收尾，再比较两类重复覆盖之和。原案也过关时，换案须预计节省至少 "+data.rule.gain+" 秒。全部未过关则保留原案。";
-allCases.forEach((p,i)=>$("inspect").add(new Option((p.location?"位置实验 ":i<2?"演示 ":"测试 ")+label(p),i)));
+const letter=i=>String.fromCharCode(65+i);
+const source=p=>p.location?"位置实验":cases.includes(p)?"演示":data.history.includes(p)?"历史复盘":"新测试";
+const choice=(p,k)=>k==="v24"?p.switch.chosen:p.chosen;
+const scoreRule=data.switchRule;
+const rule24="七组模型分别预测全图节省、重点等待变化和重点平均等待。保守估计用节省均值减去一份组间标准差，两项等待均值各加一份对应标准差。重点平均须在 "+
+  (240-scoreRule.margin)+" 秒以内，相对原案最多多等 "+scoreRule.slack+" 秒。预计全图至少节省 "+scoreRule.gain+" 秒，且不低于等待增量的两倍。在通过者中选保守节省最多的方案。组间分歧只作筛选参考。";
+const rule23="预测重点平均等待不超过 240 秒，且超标风险分不超过 "+data.rule.risk+" 才能入围。预计搜完用时与最快相差 5 秒以内时，先比较收尾，再比较两类重复覆盖之和。原案也过关时，换案须预计节省至少 "+data.rule.gain+" 秒。全部未过关则保留原案。风险分未经概率校准。";
+allCases.forEach((p,i)=>$("inspect").add(new Option(source(p)+" · "+label(p),i)));
 
 const showFrontier=mountPareto(i=>{
   if(i<2)changeScene(i);
   inspect(i);
 });
 
-function inspect(i){
-  showFrontier(i);
-  const p=allCases[i], o=p.options[p.chosen];
+function inspect(i, syncSample=true){
+  const p=allCases[i], k=$("version").value, newer=k==="v24";
+  const chosen=choice(p,k), o=p.options[chosen];
   $("inspect").value=i;
-  $("reason").textContent=(p.location?"位置实验":i<2?"演示":"独立测试")+" · "+label(p)+"　"+reasons[p.reason]+"。";
+  showFrontier(i);
+  const action=!newer||!o?reasons[p.reason]:chosen?"换用 "+letter(chosen)+"，保守预计节省 "+
+      fmt(p.switch.scores[chosen].gain-p.switch.scores[chosen].gain_sd)+" 秒":
+      "保留 A，其他开局均未通过筛选";
+  $("reason").textContent=source(p)+" · "+label(p)+"　"+names[k]+"　"+action+"。";
   const feasible=p.options.filter(a=>!a.actual.breach).sort((a,b)=>a.actual.full-b.actual.full);
   const best=feasible[0];
   $("verdict").textContent=o?
-    "选中 "+title(o)+"，实际比 v2.2 "+delta(diff(p))+"。"+
-    (best?"事后看，满足 240 秒目标的最快方案是 "+title(best)+"，用时 "+best.actual.full+" 秒。":
+    "选中 "+letter(chosen)+" "+title(o)+"，实际比 v2.2 全图"+delta(diff(p,k))+
+    "，重点平均"+delta(p.runs[k].mean-p.runs.v22.mean)+"。"+
+    (best?"事后看，满足 240 秒目标的最快方案是 "+letter(p.options.indexOf(best))+" "+title(best)+"，用时 "+best.actual.full+" 秒。":
       "事后看，本局所有方案的重点平均等待都超过 240 秒。"):
     "本局未产生可供模型挑选的开局。";
+  $("rule").textContent=newer?rule24:rule23;
+  const columns=newer?["预计节省","模型分歧","保守节省","实测节省","保守等待增量","保守重点平均","实测重点平均","筛选"]:
+    ["预测搜完","实测搜完","预测重点等待","实测重点等待","超标风险分","门槛","实测收尾","跨机重叠"];
+  document.querySelector("#candidates thead tr").innerHTML=["分区与开局预算",...columns].map(c=>"<th>"+c+"</th>").join("");
+  const td=(v,cls="")=>'<td class="'+cls+'">'+v+'</td>';
   document.querySelector("#candidates tbody").innerHTML=p.options.map((a,j)=>{
-    const v=a.actual, q=a.pred;
-    return '<tr class="'+(j===p.chosen?"selected":"")+'"><td>'+title(a)+(j===p.chosen?"　✓":"")+
-      '</td><td>'+fmt(q.full)+'</td><td class="'+(a===best?"win":"")+'">'+v.full+
-      '</td><td>'+fmt(q.mean)+'</td><td class="'+(v.breach?"over":"")+'">'+fmt(v.mean)+
-      '</td><td>'+q.breach.toFixed(3)+'</td><td>'+(pass(a)?"通过":"拦下")+
-      '</td><td>'+v.tail+'</td><td>'+pct(v.shared)+'</td></tr>';
+    const v=a.actual, q=a.pred, s=p.switch.scores[j];
+    const observed=td(fmt(v.mean),v.breach?"over":"");
+    const cells=newer?
+      td(fmt(s.gain))+td(fmt(s.gain_sd))+td(fmt(s.gain-s.gain_sd))+
+      td(p.runs.v22.full-v.full,a===best?"win":"")+td(fmt(s.wait_change+s.wait_change_sd))+
+      td(fmt(s.mean+s.mean_sd))+observed+td(gateNames[s.gate]):
+      td(fmt(q.full))+td(v.full,a===best?"win":"")+td(fmt(q.mean))+observed+
+      td(q.breach.toFixed(3))+td(pass(a)?"通过":"拦下")+td(v.tail)+td(pct(v.shared));
+    return '<tr class="'+(j===chosen?"selected":"")+'">'+td(letter(j)+"　"+title(a)+(j===chosen?"　✓":""))+cells+"</tr>";
   }).join("");
+  const sample=data.study.includes(p)?"study":data.history.includes(p)?"history":null;
+  if(syncSample && sample && sample!==$("sample").value){
+    $("sample").value=sample;
+    renderMatrix();
+  }
   document.querySelectorAll("#matrix button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.id===i));
 }
 $("inspect").onchange=()=>{
@@ -52,32 +77,44 @@ $("inspect").onchange=()=>{
   if(i<2)changeScene(i);
   inspect(i);
 };
+$("version").onchange=()=>{
+  $("compare").value=$("version").value;
+  renderMatrix();
+  inspect(+$("inspect").value,false);
+};
 document.querySelectorAll("[data-case]").forEach(b=>b.addEventListener("click",()=>inspect(+b.dataset.case)));
 const shortLabels=["静不停","静停","烟不停","烟停"];
-for(let i=0;i<data.study.length;i+=4){
-  const p=data.study[i], tile=document.createElement("section");
-  const group=document.createElement("div");
-  tile.innerHTML="<h3>"+p.terrain+"<span>"+p.seed+"</span></h3>";
-  data.study.slice(i,i+4).forEach((r,c)=>{
-    const b=document.createElement("button"), d=diff(r);
-    b.title=label(r)+"，比 v2.2 "+delta(d);
-    b.setAttribute("aria-label",b.title);
-    b.className=d<0?"fast":d>0?"slow":"";
-    b.dataset.id=i+c+2;
-    b.innerHTML="<small>"+shortLabels[c]+"</small>"+signed(d);
-    b.onclick=()=>{inspect(i+c+2);$("pareto").scrollIntoView({block:"start"})};
-    group.append(b);
-  });
-  tile.append(group);
-  $("matrix").append(tile);
+function renderMatrix(){
+  const sample=data[$("sample").value], k=$("compare").value;
+  $("matrix").replaceChildren();
+  for(let i=0;i<sample.length;i+=4){
+    const p=sample[i], tile=document.createElement("section");
+    const group=document.createElement("div");
+    tile.innerHTML="<h3>"+p.terrain+"<span>"+p.seed+"</span></h3>";
+    sample.slice(i,i+4).forEach((r,c)=>{
+      const b=document.createElement("button"), d=diff(r,k), idx=allCases.indexOf(r);
+      b.title=label(r)+"，"+names[k]+" 比 v2.2 "+delta(d);
+      b.setAttribute("aria-label",b.title);
+      b.setAttribute("aria-pressed",idx===+$("inspect").value);
+      b.className=d<0?"fast":d>0?"slow":"";
+      b.dataset.id=idx;
+      b.innerHTML="<small>"+shortLabels[c]+"</small>"+signed(d);
+      b.onclick=()=>{inspect(idx);$("pareto").scrollIntoView({block:"start"})};
+      group.append(b);
+    });
+    tile.append(group);
+    $("matrix").append(tile);
+  }
+  updateStudy();
 }
 function updateStudy(){
   const matches=p=>["smoke","pause"].every(k=>$(k).value==="all" || +$(k).value===Number(p[k]));
-  const group=data.study.filter(matches);
+  const sample=$("sample").value, key=$("compare").value;
+  const group=data[sample].filter(matches);
   const avg=(k,m)=>group.reduce((s,p)=>s+p.runs[k][m],0)/group.length;
-  const wins=group.filter(p=>diff(p)<0).length, losses=group.filter(p=>diff(p)>0).length;
-  $("finding").textContent=group.length+" 组中，v2.3 换案 "+group.filter(p=>p.chosen!==0).length+
-    " 次。相比 v2.2，"+wins+" 组更快，"+losses+" 组更慢，"+(group.length-wins-losses)+" 组持平。平均搜完"+delta(avg("v23","full")-avg("v22","full"))+"。";
+  const wins=group.filter(p=>diff(p,key)<0).length, losses=group.filter(p=>diff(p,key)>0).length;
+  $("finding").textContent=(sample==="study"?"新测试":"历史复盘")+" · "+group.length+" 组中，"+names[key]+" 换案 "+group.filter(p=>choice(p,key)!==0).length+
+    " 次。相比 v2.2，"+wins+" 组更快，"+losses+" 组更慢，"+(group.length-wins-losses)+" 组持平。全图平均"+delta(avg(key,"full")-avg("v22","full"))+"，重点平均"+delta(avg(key,"mean")-avg("v22","mean"))+"。";
   document.querySelector("#metrics tbody").innerHTML=ids.map((k,i)=>{
     const row=["t95","tail","full","home","mean","p90"].map(m=>fmt(avg(k,m)));
     row.push(pct(avg(k,"shared")),pct(avg(k,"repeat")),group.filter(p=>p.runs[k].breach).length+" / "+group.length);
@@ -87,6 +124,10 @@ function updateStudy(){
 }
 $("smoke").onchange=$("pause").onchange=updateStudy;
 $("reset").onclick=()=>{$("smoke").value=$("pause").value="all";updateStudy()};
-updateStudy();
+$("sample").onchange=renderMatrix;
+$("compare").onchange=()=>{$("version").value=$("compare").value;$("version").onchange()};
+renderMatrix();
 changeScene(1);
-inspect(1);
+// 从实验首页直达散点图时先展示可对照未来加烟的海岸图。顶部回放仍为 U 形演示。
+const coastalIndex=allCases.findIndex(p=>p.seed===66009 && !p.smoke && !p.pause);
+inspect(location.hash==="#pareto" && coastalIndex>=0 ? coastalIndex : 1);

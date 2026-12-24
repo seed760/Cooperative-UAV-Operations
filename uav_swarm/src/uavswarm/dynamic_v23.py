@@ -100,6 +100,14 @@ class DynamicV23Scheduler(DynamicV22Scheduler):
         self.reason = "base"
         self.menu = []
 
+    def _menu(self, starts):
+        return options(self, starts)
+
+    def _model(self):
+        from .opening_model import load_model
+
+        return load_model(self.learn.get("model"))
+
     def _opening(self, starts):
         if (
             len(starts) != 9
@@ -112,15 +120,13 @@ class DynamicV23Scheduler(DynamicV22Scheduler):
         ):
             self.reason = "v22"
             return super()._opening(starts)
-        self.menu = options(self, starts)
+        self.menu = self._menu(starts)
         if not self.menu:
             self.reason = "no_global_plan"
             return None
         if self.mode == "learned":
-            from .opening_model import load_model
-
             try:
-                model = load_model(self.learn.get("model"))
+                model = self._model()
                 self.index, self.scores, self.reason = model.choose(
                     [a.row for a in self.menu]
                 )

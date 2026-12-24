@@ -10,7 +10,7 @@ function frontier(points,x){
 
 function mountPareto(onScene){
   const el=id=>document.getElementById("pf"+id);
-  const {scenes,maps}=JSON.parse(el("Data").textContent);
+  const {scenes,maps,experiments}=JSON.parse(el("Data").textContent);
   const scene=el("Scene"), metric=el("Metric"), refs=el("Refs");
   const fmt=x=>x.toFixed(1);
   const code=p=>String.fromCharCode(65+current.points.indexOf(p));
@@ -20,6 +20,45 @@ function mountPareto(onScene){
   const controlled=s=>s && (s.map==="near" || s.map==="far");
   scenes.forEach((s,i)=>scene.add(new Option(s.title,i)));
   const shortcuts=document.querySelectorAll("#pareto [data-pf]");
+  const versions=[...new Set(scenes[0].points.flatMap(p=>p.tag?p.tag.split(" · "):[]))].sort((a,b)=>a.localeCompare(b,"en",{numeric:true}));
+  const pick=(s,name)=>s.points.find(p=>p.tag.split(" · ").includes(name));
+  const changed=scenes.filter(s=>s.group==="test" && pick(s,"v2.4")!==pick(s,"v2.2"));
+  const diff=s=>pick(s,"v2.4").full-pick(s,"v2.2").full;
+  for(const [name,items] of [
+    ["换案提速",changed.filter(s=>diff(s)<0)],
+    ["换案变慢",changed.filter(s=>diff(s)>0)],
+    ["海岸 · 静态",scenes.filter(s=>s.seed===66009 && !s.pause && !s.smoke)],
+    ["海岸 · 加烟",scenes.filter(s=>s.seed===66009 && !s.pause && s.smoke)],
+    ["历史换案",scenes.filter(s=>s.group==="history" && pick(s,"v2.4")!==pick(s,"v2.2"))]
+  ]){
+    if(!items.length)continue;
+    const b=document.createElement("button");
+    b.type="button";
+    b.textContent=name+(items.length>1?" · "+items.length:"");
+    b.title=items.length===1?items[0].title:"依次查看"+name+"案例";
+    b.onclick=()=>switchTo(scenes.indexOf(items[(items.indexOf(current)+1)%items.length]));
+    el("Examples").append(b);
+  }
+  function missed(s){
+    const v=pick(s,"v2.4");
+    return s.points.filter(p=>!p.ref && p.full<v.full && p.mean<v.mean && p.mean<=240)
+      .sort((a,b)=>a.full-b.full || a.mean-b.mean)[0];
+  }
+  const opportunities=scenes.filter(s=>s.group==="test" && missed(s));
+  if(opportunities.length){
+    const b=document.createElement("button");
+    b.type="button";
+    b.textContent="错过双优 · "+opportunities.length;
+    b.title="按实测复盘，依次查看全图和重点平均都比 v2.4 更快且达标的候选";
+    b.onclick=()=>{
+      const s=opportunities[(opportunities.indexOf(current)+1)%opportunities.length];
+      metric.value="mean";
+      switchTo(scenes.indexOf(s));
+      select(missed(s));
+      el("Effect").textContent="事后复盘 · 新测试中有 "+opportunities.length+" 组存在全图和重点平均都更快、重点平均也达标的候选。已定位其中全图最快的一套，横轴切回重点平均。";
+    };
+    el("Examples").append(b);
+  }
   const color=k=>"var(--pf-"+k+")";
   function preview(){
     const m=maps[current.map], n=m.n;
@@ -30,7 +69,8 @@ function mountPareto(onScene){
       m.starts.map(([a,b])=>'<circle cx="'+a+'" cy="'+(n-b)+'" r="3" fill="var(--pf-focus)" stroke="var(--pf-card)" stroke-width=".8"/>').join("");
     el("Location").innerHTML='<b style="color:var(--pf-warm)">■ '+m.count+' 个高嫌疑格</b>　<b style="color:var(--pf-focus)">● 起点</b>　重点格到最近起点的平均距离为 '+fmt(m.distance)+' 米。';
     const more=controlled(current)?"同图位置实验 · 近远两局仅交换两个同形区域的嫌疑度，静态不停机，共用坐标轴。":
-      current.source<2?"U 形演示 · 原始嫌疑分布。切换「热点移近 / 移远」可做同图对照。":"独立测试 · 同一局内比较。不同种子还会改变地图、起点和烟雾。";
+      current.source<2?"U 形演示 · 原始嫌疑分布。切换「热点移近 / 移远」可做同图对照。":current.group==="history"?"实验 17 历史复盘 · 仅作回看，不计入 v2.4 的独立测试。":
+      "实验 18 独立测试 · 同一局内比较。不同种子还会改变地图、起点和烟雾。";
     el("Scope").textContent=more;
   }
 
@@ -101,8 +141,42 @@ function mountPareto(onScene){
     host.innerHTML=svg+"</svg>";
   }
 
-  function select(p){
+  const stageNames=["只看提速","加等待预算","再限等待增量","v2.4 加模型分歧"];
+  const timeDiff=d=>Math.abs(d)<.05?"持平":(d<0?"快 ":"慢 ")+fmt(Math.abs(d))+" 秒";
+  let stage=3;
+  function trial(){
+    el("Lab").hidden=current.group!=="test";
+    if(el("Lab").hidden)return;
+    el("Steps").replaceChildren();
+    current.picks.forEach((j,i)=>{
+      const b=document.createElement("button");
+      b.type="button";
+      b.textContent=stageNames[i]+" → "+code(current.points[j]);
+      b.setAttribute("aria-pressed",i===stage);
+      b.onclick=()=>select(current.points[j],i);
+      el("Steps").append(b);
+    });
+    if(stage==null){
+      el("Effect").textContent="选择上面任一步，查看该规则在这张图上的选择和整批新测试的结果。";
+      return;
+    }
+    const t=experiments[stage];
+    el("Effect").textContent="新测试 64 组相对 v2.2　换案 "+t.changes+" 次（"+t.wins+" 快 / "+t.losses+" 慢 / "+
+      (t.changes-t.wins-t.losses)+" 平）　全图平均"+timeDiff(t.diff)+"　重点平均"+timeDiff(t.wait)+"　超标 "+t.breaches+" 组";
+  }
+  function select(p,mode=null){
+    stage=mode;
+    trial();
     active=p;
+    el("Versions").replaceChildren();
+    for(const v of versions){
+      const q=pick(current,v), b=document.createElement("button");
+      b.type="button";
+      b.setAttribute("aria-pressed",q===p);
+      b.innerHTML="<b>"+v+" · "+code(q)+"</b><span>"+xLabels[x]+" "+fmt(q[x])+" s　全图 "+q.full+" s</span>";
+      b.onclick=()=>select(q,v==="v2.4"?3:null);
+      el("Versions").append(b);
+    }
     const others=best.filter(b=>dominates(b,p,x));
     const better=others.sort((a,b)=>a.full-b.full || a[x]-b[x])[0];
     function gain(field,name){
@@ -111,7 +185,9 @@ function mountPareto(onScene){
     }
     const why=better?code(better)+" "+better.name+" 更好，"+gain(x,xLabels[x])+"，"+gain("full","全图")+"。":
       best.length===1?"同时取得本组两项最小值。":"在前沿上。想让其中一项更快，就要牺牲另一项。";
-    el("Story").textContent=code(p)+" "+title(p)+"　"+why;
+    const base=pick(current,"v2.2");
+    const change=p===base?"":("相对 v2.2，"+xLabels[x]+timeDiff(p[x]-base[x])+"，全图"+timeDiff(p.full-base.full)+"。");
+    el("Story").textContent=code(p)+" "+title(p)+"　"+change+why;
     el("Options").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.point===code(p)));
     plot();
   }
@@ -132,7 +208,11 @@ function mountPareto(onScene){
     }).join("");
     preview();
     const same=controlled(previous)&&controlled(current)&&points.find(p=>p.name===active?.name);
-    select(same || (points.includes(active)?active:points.find(p=>p.tag.includes("v2.3"))||points[0]));
+    if(current.group==="test" && previous?.group==="test" && stage!==null){
+      select(current.points[current.picks[stage]],stage);
+    }else if(same || points.includes(active)){
+      select(same||active,stage);
+    }else select(pick(current,"v2.4")||points[0],3);
   }
   function switchTo(i){
     if(onScene && scenes[i].source!=null)onScene(scenes[i].source);

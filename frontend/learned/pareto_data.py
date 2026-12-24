@@ -1,5 +1,6 @@
 """配对核对 U 形九等分，另做同图热点平移教学试验。原始存档只读。"""
 
+from contextlib import contextmanager
 import json
 from pathlib import Path
 import sys
@@ -94,7 +95,8 @@ def shifted(sim):
         yield prior
 
 
-def compare_location(p, ref, prior):
+@contextmanager
+def replace_prior(prior):
     original = Terrain.generate
 
     def generate(t):
@@ -103,6 +105,11 @@ def compare_location(p, ref, prior):
         return t
 
     with patch.object(Terrain, "generate", generate):
+        yield
+
+
+def compare_location(p, ref, prior):
+    with replace_prior(prior):
         sim = previous(p, "v19")
         preview = layer(sim)
         sim.world.prior = ref.world.prior
@@ -116,6 +123,29 @@ def compare_location(p, ref, prior):
         ):
             raise ValueError("热点测试的覆盖或核实条件不符")
         return dict(layer=preview, case=row)
+
+
+def locations24(archive):
+    """复用旧九等分与近远热点，对两个移动热点各实飞一次新策略。"""
+    from run_v24_comparison import review
+    from analyze_v24 import validate_case
+
+    loc = json.loads((HERE / "locations.json").read_bytes())
+    if loc["model"] != archive["models"]["v23"]:
+        raise ValueError("请重新生成位置实验")
+    ref = previous(archive["demo"][0], "v19")
+    for item, prior in zip(loc["extra"], shifted(ref), strict=True):
+        with replace_prior(prior):
+            review(item["case"])
+            validate_case(item["case"])
+    for p in archive["pairs"]:
+        key = str(p["seed"])
+        if key not in loc["maps"]:
+            sim = previous(p, "v19")
+            if sim.recorder.digest != p["digest"]:
+                raise ValueError("新图与场景不符")
+            loc["maps"][key] = layer(sim)
+    return loc
 
 
 def main():

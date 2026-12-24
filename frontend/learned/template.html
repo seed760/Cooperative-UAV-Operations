@@ -2,9 +2,11 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
-<title>v2.3 · LightGBM 能选对开局吗？</title>
+<title>v2.4 · 什么时候值得换开局？</title>
 <link rel="icon" href="data:,">
 <style>{{style.css}}
+@media(min-width:1260px){#cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:761px) and (max-width:1259px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #caseStats,#choice{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:16px 0}
 #choice p,#caseStats p{margin:8px 0}
 #choice h2,#table h2,#caseStats h2{font-size:19px}
@@ -38,36 +40,37 @@
 </style></head>
 <body><main>
 <header>
-<div><div class="eyebrow">协同搜救　/　实验 17　·　v2.3.0</div>
-<h1>LightGBM 能选对开局吗？</h1></div>
+<div><div class="eyebrow">协同搜救　/　实验 18　·　v2.4.0</div>
+<h1>什么时候值得换开局？</h1></div>
 <div class="cases group" id="cases"><button data-case="0">静态烟雾 · 不停机</button><button data-case="1">加烟 · 停机核实</button></div>
 </header>
 <div class="summary"><span>U 形 2003　·　9 架无人机　·　起飞前选一次，飞行中沿用 v2.2 协作规则</span>
-<span><a href="#pareto">帕累托前沿 ↓</a>　·　<a href="#choice">逐案看预测与实测 ↓</a>　·　<a href="#table">看 64 组独立测试 ↓</a></span></div>
+<span><a href="#pareto">帕累托前沿 ↓</a>　·　<a href="#choice">逐案看预测与实测 ↓</a>　·　<a href="#table">看新旧两批测试 ↓</a></span></div>
 {{controls}}
 {{pareto}}
 <section id="choice">
-<div class="line"><h2>开局决策复盘</h2><select id="inspect" aria-label="查看一组场景的候选方案"></select></div>
+<div class="line"><h2>开局决策复盘</h2><select id="version" aria-label="查看哪个版本的判断"><option value="v24">v2.4 · 相对收益</option><option value="v23">v2.3 · 学习开局</option></select><select id="inspect" aria-label="查看一组场景的候选方案"></select></div>
 <p id="reason" aria-live="polite"></p>
 <p id="verdict"></p>
 <div class="scroll"><table id="candidates">
 <thead><tr><th>分区与开局预算</th><th>预测搜完</th><th>实测搜完</th><th>预测重点等待</th><th>实测重点等待</th><th>超标风险分</th><th>门槛</th><th>实测收尾</th><th>跨机重叠</th></tr></thead>
 <tbody></tbody></table></div>
-<p>时间单位为秒。第一行是 v2.2 原案，绿色底为 v2.3 所选。各方案按相同的 240 秒重点平均等待目标飞行，实测超标值标橙。只有起飞前的预测参与决策。风险分未经概率校准。</p>
-<details><summary>为什么生成方案时还有其他预算？</summary>
+<p>时间单位为秒。第一行是 v2.2 原案，绿色底为所选方案。节省量为正表示全图更快，等待增量为正表示重点格看得更晚。实测重点平均等待超过 240 秒标橙。只有起飞前的预测参与决策。</p>
+<details><summary>模型如何判断？为什么有其他预算？</summary>
 <p>求解器先按 240 秒为每种分区生成一套方案，再用 180、120、300 秒和不限额分别寻找其他方案，去掉相同的分工与航线。预算只影响开局生成。飞机遇到核实点、加烟或收尾支援时，仍按同一套在线规则处理。</p>
 <p id="rule"></p></details>
 </section>
 <section id="table">
-<div class="line"><h2>独立测试 <small>16 张新图 × 4 个条件</small></h2>
-<div id="filters"><label>烟雾<select id="smoke"><option value="all">全部</option><option value="0">静态</option><option value="1">加烟</option></select></label>
+<div class="line"><h2>配对测试 <small>每批 16 张图 × 4 个条件</small></h2>
+<div id="filters"><label>样本<select id="sample"><option value="study">新测试 · 66000–66015</option><option value="history">历史复盘 · 63000–63015</option></select></label>
+<label>对照 v2.2<select id="compare"><option value="v24">v2.4</option><option value="v23">v2.3</option></select></label><label>烟雾<select id="smoke"><option value="all">全部</option><option value="0">静态</option><option value="1">加烟</option></select></label>
 <label>核实<select id="pause"><option value="all">全部</option><option value="0">不停机</option><option value="1">停机</option></select></label>
 <button id="reset">重置</button></div></div>
 <p id="finding" aria-live="polite"></p>
 <div class="scroll"><table id="metrics"><thead><tr><th>策略</th><th>搜完 95%</th><th>最后 5%</th><th>全图搜完</th><th>全员落地</th><th>重点平均</th><th>重点 P90</th><th>跨机重叠</th><th>同机重访</th><th>超 240 秒</th></tr></thead><tbody></tbody></table></div>
-<p>每个色块为 v2.3 减 v2.2 的全图用时差，单位为秒。绿色更快，橙色更慢。点任意色块可查看帕累托前沿与开局预测，顶部回放只演示 U 形原图的两局。四列依次为静态不停、静态停机、加烟不停、加烟停机。</p>
+<p>每个色块为所选版本减 v2.2 的全图用时差，单位为秒。绿色更快，橙色更慢。点任意色块可查看帕累托前沿与开局预测，顶部回放只演示 U 形原图的两局。四列依次为静态不停、静态停机、加烟不停、加烟停机。</p>
 <div id="matrix"></div>
-<p>每局分别统计，再对所选场景等权平均。同一地图四组条件彼此相关。搜索完成要求所有有效格都被观测到。跨机重叠与同机重访都以已搜格数为分母。每机 500 Wh，仿真上限 4,200 秒，不含随机坠机。</p>
+<p>新测试与历史复盘分开统计，按所选场景等权平均。同一地图四组条件彼此相关。搜索完成要求所有有效格都被观测到。跨机重叠与同机重访都以已搜格数为分母。每机 500 Wh，仿真上限 4,200 秒，不含随机坠机。</p>
 </section>
 <section id="caseStats"><h2>U 形演示的两局结果 <small>单列展示，不计入上方测试</small></h2>
 <p>每格依次显示全图搜完时刻与第 10 分钟重点格覆盖率。加烟发生在第 600 秒。</p>

@@ -23,27 +23,35 @@ def point(y, name, tag="", ref=False):
     )
 
 
-def dataset(archive, demos_only=False):
-    loc = json.loads((HERE / "locations.json").read_bytes())
-    if loc["model"] != archive["model_sha256"]:
-        raise ValueError("请重新生成位置实验")
+def dataset(archive, loc, demos_only=False):
+    from analyze_v24 import ablation_indices, ablation
+
     scenes = []
     maps = {}
 
-    def add(p, title, map_key, nine=None, source=None):
+    def add(p, title, map_key, nine=None, source=None, group="demo"):
         points = []
         if p["options"] and (
             p["options"][0]["actual"] != p["runs"]["v22"]
             or p["options"][p["chosen"]]["actual"] != p["runs"]["v23"]
+            or p["options"][p["switch"]["chosen"]]["actual"] != p["runs"]["v24"]
         ):
             raise ValueError("原案或选择与实测不符")
         for j, o in enumerate(p["options"]):
             a = o["option"]
             name = NAMES[a["name"]] + " " + str(a["proposal"] or "不限")
             tag = " · ".join(
-                k for k, index in [("v2.2", 0), ("v2.3", p["chosen"])] if index == j
+                k
+                for k, index in [
+                    ("v2.2", 0),
+                    ("v2.3", p["chosen"]),
+                    ("v2.4", p["switch"]["chosen"]),
+                ]
+                if index == j
             )
             points.append(point(o["actual"], name, tag))
+        if not p["options"]:
+            points.append(point(p["runs"]["v22"], "回退派工", "v2.2 · v2.3 · v2.4"))
         points.append(point(p["runs"]["v19"], "v1.9 滚动派工", ref=True))
         if nine:
             points.append(point(nine, "U 形九等分", ref=True))
@@ -51,7 +59,19 @@ def dataset(archive, demos_only=False):
             s[2] for s in maps[map_key]["mask"]
         ):
             raise ValueError("图层与场景不符")
-        scenes.append(dict(title=title, map=map_key, points=points, source=source))
+        scenes.append(
+            dict(
+                title=title,
+                map=map_key,
+                points=points,
+                source=source,
+                group=group,
+                picks=ablation_indices(p),
+                seed=p["seed"],
+                smoke=p["smoke"],
+                pause=p["pause"],
+            )
+        )
 
     maps["2003"] = loc["maps"]["2003"]
     for j, (p, item) in enumerate(zip(archive["demo"], loc["demos"], strict=True)):
@@ -76,10 +96,11 @@ def dataset(archive, demos_only=False):
             "U 形 2003 · " + label + " · 静态不停机",
             key,
             p["nine"],
-            len(archive["pairs"]) + len(scenes),
+            len(archive["pairs"]) + len(archive["history"]) + len(scenes),
         )
     if not demos_only:
-        for j, p in enumerate(archive["pairs"]):
+        for j, p in enumerate(archive["pairs"] + archive["history"]):
+            fresh = j < len(archive["pairs"])
             key = str(p["seed"])
             maps[key] = loc["maps"][key]
             title = (
@@ -87,13 +108,19 @@ def dataset(archive, demos_only=False):
                 + ("加烟" if p["smoke"] else "静态")
                 + ("停机" if p["pause"] else "不停机")
             )
-            add(p, title, key, source=j + 2)
-    return dict(scenes=scenes, maps=maps)
+            add(
+                p,
+                ("新测试 · " if fresh else "历史 · ") + title,
+                key,
+                source=j + 2,
+                group="test" if fresh else "history",
+            )
+    return dict(scenes=scenes, maps=maps, experiments=ablation(archive["pairs"]))
 
 
-def markup(archive, demos_only=False):
+def markup(archive, loc, demos_only=False):
     data = json.dumps(
-        dataset(archive, demos_only),
+        dataset(archive, loc, demos_only),
         ensure_ascii=False,
         separators=(",", ":"),
         allow_nan=False,
@@ -108,12 +135,13 @@ def markup(archive, demos_only=False):
 
 if __name__ == "__main__":
     import argparse
+    from pareto_data import locations24
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--inline", type=Path, required=True)
     args = parser.parse_args()
     archive = json.loads(
-        (HERE.parents[1] / "uav_swarm/experiments/exp17_opening/runs.json").read_bytes()
+        (HERE.parents[1] / "uav_swarm/experiments/exp18_switch/runs.json").read_bytes()
     )
     css = (HERE / "pareto.css").read_text(encoding="utf8")
     js = (HERE / "pareto.js").read_text(encoding="utf8")
@@ -122,7 +150,7 @@ if __name__ == "__main__":
         "<style>body{margin:0;background:var(--background,#fff);color:var(--foreground,#171717)}"
         + css
         + "</style>"
-        + markup(archive, True)
+        + markup(archive, locations24(archive), True)
         + "<script>"
         + js
         + "\nmountPareto();</script></html>"
