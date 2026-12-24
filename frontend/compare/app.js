@@ -3,10 +3,19 @@ const $ = id => document.getElementById(id);
 const dataset = JSON.parse($("dataset").textContent);
 const {select, point} = comparison(dataset);
 let versions, classes, stats, curve;
-const names = ["逐机分配", "全队匹配", "联合选路", "自适应扫掠", "动态接力", "按工作量分区", "v1.5 固定分区", "联合改派", "协同收尾"];
-const versionColors = "abcdefghi";
+const names = ["逐机分配", "全队匹配", "联合选路", "自适应扫掠", "动态接力", "按工作量分区", "v1.5 固定分区", "联合改派", "协同收尾",
+  "学习接力", "兼顾返航", "全局分区", "学习选开局", "预测相对收益", "工时调区"];
+const versionColors = "abcdefghijklmno";
+const defaultChoice = $("compare").value;
+const versionName = v => names[dataset.meta.versions.indexOf(v)];
+function fallbackNote() {
+  const notes = [];
+  if (versions.some(v => ["v2.0.0","v2.1.0"].includes(v))) notes.push("v2.0、v2.1 沿用 v1.9 的接力规则");
+  if (versions.some(v => ["v2.3.0","v2.4.0","v2.5.0"].includes(v))) notes.push("v2.3 至 v2.5 沿用 v2.2");
+  return notes.length ? "6 和 12 架时，" + notes.join("，") + "。" : "";
+}
 function chooseVersions() {
-  const ids = [...$("compare").value].map(Number);
+  const ids = [...$("compare").value].map(c => parseInt(c,36));
   versions = ids.map(i => dataset.meta.versions[i]);
   classes = ids.map(i => versionColors[i]);
   ({stats, curve} = comparison(dataset, versions));
@@ -15,22 +24,29 @@ function chooseVersions() {
   document.documentElement.style.setProperty("--count", versions.length);
   document.body.classList.toggle("four", versions.length >= 4);
   document.body.classList.toggle("five", versions.length >= 5);
-  document.body.classList.toggle("eight", versions.length === 8);
-  renderOverview();
+  document.body.classList.toggle("many", versions.length >= 6);
+  document.body.classList.toggle("history", versions.length > 8);
+  for (const button of $("timingChoices").children)
+    button.setAttribute("aria-pressed", button.dataset.versions === $("compare").value);
 }
 
-let overviewKey;
-function renderOverview() {
-  const [a,b] = versions.slice(-2);
-  if (overviewKey === a + b) return;
-  overviewKey = a + b;
-  const all = dataset.pairs, pairs = all.filter(p => [a,b].every(v => p.runs[v].tFull !== null));
+function renderOverview(group, s, minute) {
+  const a = versions[0], b = versions.at(-1);
+  const pairs = group.filter(p => versions.every(v => {
+    const t = p.runs[v].tFull;
+    return t !== null && t <= minute * 60;
+  }));
+  $("summaryLabel").textContent = `${group[0].fleet} 架 · ${minute} 分钟 · 所选版本共同搜完 ${s.both} / ${s.n} 组`;
+  if (!s.both) {
+    $("summaryResult").textContent = "暂无共同完成的地图";
+    $("summaryDetail").textContent = "";
+    return;
+  }
   const diffs = pairs.map(p => p.runs[a].tFull - p.runs[b].tFull);
   const wins = diffs.filter(d => d > 0).length, losses = diffs.filter(d => d < 0).length;
   const saving = diffs.reduce((sum, d) => sum + d, 0) / pairs.length;
-  $("summaryLabel").textContent = `全部 ${all.length} 组 · 70 分钟 · 两版共同搜完 ${pairs.length} 组`;
   $("summaryResult").textContent = `${b} 比 ${a} ` + (saving === 0 ? "平均用时相同" :
-    `平均${saving > 0 ? "快" : "慢"} ${fmt(Math.abs(saving),2)} 秒`);
+    `平均${saving > 0 ? "快" : "慢"} ${fmt(Math.abs(saving),1)} 秒`);
   $("summaryDetail").textContent = `${wins} 胜　${pairs.length - wins - losses} 平　${losses} 负`;
 }
 const shapes = ["矩形", "L 形", "T 形", "U 形", "十字", "哑铃", "楔形", "星形",
@@ -125,33 +141,43 @@ function readCurve(m) {
 
 function renderFleets(f, minute) {
   const target = $("target").value;
-  $("fleetHint").textContent = `同一批地图 · ${minute} 分钟内 · ${f.pause ? "停机核实" : "不停机"}`;
+  $("fleetHint").textContent = `同一批地图 · ${minute} 分钟内 · ${f.pause ? "停机核实" : "不停机"}` +
+    (fallbackNote() ? "。" + fallbackNote() : "");
   $("fleets").innerHTML = [6, 9, 12].map(k => {
     const s = stats(select({...f, fleet: k}), minute);
     return `<button class="fleet" data-fleet="${k}" aria-pressed="${k === f.fleet}">
       <b>${k} 架</b><span>${s.versions.map((v, i) =>
         `<span class="bar ${classes[i]}" aria-label="${v.version} ${v[target]} 局">
+          <em>${v.version}</em>
           <span><i style="width:${100*v[target]/s.n}%"></i></span>${v[target]} / ${s.n}</span>`).join("")}</span></button>`;
   }).join("");
 }
 
-function renderTimes(s, minute) {
+function renderTimes(s, minute, f) {
+  const scope = ["seed","fleet","pause","smoke"].map(id => $(id).selectedOptions[0].textContent);
+  $("timingContext").textContent = [...scope, minute + " 分钟"].join(" · ") +
+    "　仅对所选版本在预算内都搜完的地图取平均，用时不含返航。";
+  $("fallback").hidden = !fallbackNote() || f.fleet === 9;
+  $("fallback").textContent = fallbackNote() + "切换到 9 架可查看学习决策。";
   $("both").textContent = `共同完成 ${s.both} / ${s.n}`;
   $("batches").textContent = s.versions.filter(v=>v.batches.total).map(({version,batches:b}) =>
     `${version} 收尾时 ${b.oneToOne} / ${b.total} 次有效匹配只有一架空闲机和一个候选区。`).join(" ");
+  $("matches").hidden = !$("batches").textContent;
   if (!s.both) {
     $("stages").innerHTML = `<p>当前预算内没有所选版本都搜完的地图。</p>`;
     $("finding").textContent = "可查看未覆盖格数，或调整时间预算。";
     return;
   }
-  $("stages").innerHTML = `<div class="stageKey"><span>前 95%</span><span>最后 5%</span><span>总用时（分:秒）</span></div>` +
+  const scale = Math.ceil(Math.max(...s.versions.map(v => v.tFull))/60)*60;
+  $("stages").innerHTML = `<div class="stageKey"><span>前 95%</span><span>最后 5%</span><span>分:秒　·　0 至 ${scale/60} 分钟</span></div>
+    <div class="stageColumns"><span>版本与改动</span><span></span><span>前 95%</span><span>最后 5%</span><span>总用时</span></div>` +
     s.versions.map((v, i) =>
-      `<div class="stage ${classes[i]}"><b>${v.version}</b><div>
-       <div style="width:${100*v.t95/(minute*60)}%"></div><div style="width:${100*v.tail/(minute*60)}%"></div>
-       </div><b>${clock(v.tFull)}</b></div>
-       <p class="stageText">前 95% 用时 ${clock(v.t95)}　·　最后 5% 用时 ${clock(v.tail)}</p>`).join("");
-  const [a, b] = s.versions.slice(-2);
-  const compare = d => Math.abs(d) < .5 ? "相近" : `${d > 0 ? "多" : "少"}用 ${fmt(Math.abs(d))} 秒`;
+      `<div class="stage ${classes[i]}"><b>${v.version}<em>${versionName(v.version)}</em></b><div>
+       <div style="width:${100*v.t95/scale}%"></div><div style="width:${100*v.tail/scale}%"></div>
+       </div><span><small>前 95% </small>${clock(v.t95)}</span>
+       <span><small>最后 5% </small>${clock(v.tail)}</span><b>${clock(v.tFull)}</b></div>`).join("");
+  const a = s.versions[0], b = s.versions.at(-1);
+  const compare = d => Math.abs(d) < .05 ? "相近" : `${d > 0 ? "多" : "少"}用 ${fmt(Math.abs(d))} 秒`;
   $("finding").textContent = `${b.version} 相比 ${a.version}，平均搜完${compare(b.tFull - a.tFull)}。前 95% ${compare(b.t95 - a.t95)}，最后 5% ${compare(b.tail - a.tail)}。`;
 }
 
@@ -209,10 +235,11 @@ function render() {
   const group = select(f), s = stats(group, minute);
   $("limit").textContent = `${minute} 分钟`;
   $("subtitle").textContent = `${s.n} 组同图配对 · ${f.seed ? `${fmt(group[0].valid * .0004, 2)} km²` : "每图 5–8 km²"} · 同起点、同目标、同烟雾计划`;
+  renderOverview(group, s, minute);
   renderCards(s);
   plot(group, f, minute);
   renderFleets(f, minute);
-  renderTimes(s, minute);
+  renderTimes(s, minute, f);
   renderFactors(f, minute);
   renderMaps(f, minute);
   renderTable(s);
@@ -263,10 +290,15 @@ $("plot").onkeydown = e => {
   }
 };
 function resetFilters() {
-  for (const [id, value] of Object.entries({compare:"78",fleet:9,seed:0,pause:1,smoke:1,minutes:70,target:"home",factor:"full"})) $(id).value = value;
+  for (const [id, value] of Object.entries({compare:defaultChoice,fleet:9,seed:0,pause:1,smoke:1,minutes:70,target:"home",factor:"full"})) $(id).value = value;
   chooseMetric("tail");
   render();
 }
+$("timingChoices").onclick = e => {
+  if (!e.target.dataset.versions) return;
+  $("compare").value = e.target.dataset.versions;
+  render();
+};
 $("reset").onclick = () => {
   resetFilters();
   $("scenario").value = "cross";

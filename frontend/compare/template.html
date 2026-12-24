@@ -16,19 +16,29 @@
   </svg>
   <strong>协同搜救</strong>
   <nav><span aria-current="page">算法对比</span><a href="fill_lab.html">单区实验</a><a href="joint.html">联合改派</a><a href="finish.html">协同收尾</a><a href="offline_replay.html">离线回放 ↗</a></nav>
-  <span class="exp">EXP 13　/　192 组 × 8 版 + 固定分区</span>
+  <span class="exp">192 组 × 14 版 + 固定分区</span>
 </div></header>
 <main class="wrap">
   <div class="heading">
-    <div><h1>动态调度对比</h1><p id="subtitle"></p><p class="note"><a class="b" href="learned.html">v2.3 机器学习选开局 ↗</a>　·　<a class="b" href="global.html">v2.2 全图调度与重点等待 ↗</a>　两局同步回放 · 16 张新图</p></div>
+    <div><h1>动态调度对比</h1><p id="subtitle"></p><p class="note"><a class="b" href="learned.html#pareto">v2.5 工时调区与帕累托前沿 ↗</a>　·　<a class="b" href="global.html">v2.2 全图调度与重点等待 ↗</a>　两局同步回放</p></div>
     <div class="legend" id="legend"></div>
     <select id="compare" aria-label="对比版本">
-      <option value="78" selected>v1.8.0 对 v1.9.0</option>
+      <option value="012345789abcde" selected>全部 14 版 · v1.1 至 v2.5</option>
+      <option value="89abcde">v1.9 至 v2.5 · 七版</option>
+      <option value="9abcde">v2.0 至 v2.5 · 六版</option>
+      <option value="8e">v1.9.0 对 v2.5.0</option>
+      <option value="89">v1.9.0 对 v2.0.0</option>
+      <option value="9a">v2.0.0 对 v2.1.0</option>
+      <option value="ab">v2.1.0 对 v2.2.0</option>
+      <option value="bc">v2.2.0 对 v2.3.0</option>
+      <option value="cd">v2.3.0 对 v2.4.0</option>
+      <option value="de">v2.4.0 对 v2.5.0</option>
+      <option value="78">v1.8.0 对 v1.9.0</option>
       <option value="57">v1.6.0 对 v1.8.0</option>
       <option value="58">v1.6.0 对 v1.9.0</option>
       <option value="578">v1.6.0、v1.8.0 与 v1.9.0</option>
       <option value="08">v1.1.0 对 v1.9.0</option>
-      <option value="01234578">全部八个版本</option>
+      <option value="01234578">v1 系列 · 八版</option>
       <option value="45">v1.5.0 对 v1.6.0</option><option value="65">固定 480 米对 v1.6.0</option>
       <option value="465">v1.5.0、固定 480 米与 v1.6.0</option>
       <option value="012345">v1.1.0 至 v1.6.0</option>
@@ -55,6 +65,20 @@
     <label class="budget">时间预算 <output id="limit" for="minutes"></output><input type="range" min="10" max="70" value="70" step="1" id="minutes"></label>
     <button id="reset">重置</button>
   </section>
+  <section class="panel" id="timing">
+    <div class="row">
+      <div class="timeHeader"><h2>全图耗时拆解</h2><span class="badge" id="both"></span></div>
+      <div class="tabs" id="timingChoices" aria-label="快速切换对比版本">
+        <button data-versions="012345789abcde">全部 14 版</button>
+        <button data-versions="89abcde">v1.9 至 v2.5</button>
+        <button data-versions="8e">v1.9 对 v2.5</button>
+      </div>
+    </div>
+    <p class="note" id="timingContext"></p>
+    <p id="fallback" hidden></p>
+    <div id="stages"></div><p id="finding"></p>
+    <details id="matches"><summary>收尾匹配明细</summary><p id="batches" class="note"></p></details>
+  </section>
   <section id="kpis" aria-label="所选版本关键结果" aria-live="polite"></section>
   <div class="grid">
     <section class="panel">
@@ -72,12 +96,7 @@
       <div id="fleets"></div>
       <p class="note">点选机队切换视图。仅比较实测的三个档位。</p>
     </section>
-    <section class="panel">
-      <div class="row"><h2>全图耗时拆解</h2><span class="badge" id="both"></span></div>
-      <p class="note">只取所选版本都搜完的同一批地图，按图计算后求均值。</p>
-      <div id="stages"></div><p id="finding"></p><p id="batches" class="note"></p>
-    </section>
-    <section class="panel">
+    <section class="panel" id="impact">
       <div class="row"><h2>停机与烟雾的影响</h2><select id="factor" aria-label="干扰对照指标"><option value="full">按时搜完局数</option><option value="raw">全图覆盖率</option><option value="high10">前 10 分钟重点区</option><option value="overlap">跨机重叠占比</option><option value="revisit">同机重访占比</option><option value="zero">零新增航程占比</option></select></div>
       <p class="note" id="factorLabel"></p>
       <div id="conditions"></div>
@@ -162,11 +181,12 @@
   </section>
   <details class="panel" id="notes">
     <summary>实验条件与读图方法</summary>
-    <p>16 张地图各配一个种子，每张分别跑 3 档机数、2 种核实规则、2 种烟雾条件、8 个版本和固定 480 米对照。每组复用地图、先验、基地、起点、目标和烟雾场。按图等权计算，切换条件时保持当前种子。</p>
+    <p>16 张地图各配一个种子，每张分别跑 3 档机数、2 种核实规则、2 种烟雾条件、14 个调度版本和固定 480 米对照。每组复用地图、先验、基地、起点、目标和烟雾场。按图等权计算，切换条件时保持当前种子。</p>
+    <p>v2.0 与 v2.1 在 9 架机上学习接力决策，6 和 12 架时沿用 v1.9 的接力规则。v2.2 采用 240 秒的重点格平均等待预算。v2.3 至 v2.5 的学习决策仅支持 9 架机，6 和 12 架时三版均沿用 v2.2 的结果。这里用历史地图复盘各版表现，独立验证见<a href="learned.html#pareto">帕累托前沿</a>。</p>
     <p>v1.8.0 联合考虑路线和任务改派。v1.9.0 在收尾阶段尝试多机同时接力，并为剩余区域试算不同路线。v1.7.0 是<a href="fill_lab.html">单区填补实验</a>，只评估局部路径。另有 64 组新种子验证可在<a href="finish.html">协同收尾</a>中单独查看。</p>
     <p>v1.6.0 以 8×8 格为基础单元，在 24×24 格窗口中按预计秒数分区。优先级、视场和停机成本分开计算。出口调整显示的是当时的计划，覆盖与航迹显示实际执行结果。</p>
     <p>v1.4.0 在原来的扫掠路线外，还尝试按局部视野选择偶数行宽度。短停机保留任务和预测下一区域入口两个实验开关均关闭。此处沿用实验 07 的种子 2000–2015，另有 <a href="v14_compare.html">实验 08 的 32 组独立对照</a>，两批数据分开统计。</p>
-    <p>总时限 70 分钟，滑杆只改变统计截止时间。轨迹每 2 秒结算，折线每分钟取样，提前结束保持终值。全图要求全部有效 20 米网格被观测，完成与返航按仿真步记录。返航要求所有已派飞机均正常飞回基地，耗尽电量降落不算。搜完地图仍可能有目标在核实。</p>
+    <p>图中用时以分、秒显示。总时限 70 分钟，滑杆只改变统计截止时间。轨迹每 2 秒结算，折线每分钟取样，提前结束保持终值。全图要求全部有效 20 米网格被观测，完成与返航按仿真步记录。返航要求所有已派飞机均正常飞回基地，耗尽电量降落不算。搜完地图仍可能有目标在核实。</p>
     <p>重点区是按先验排序的前 5% 有效格，同值按格号排序。重点区指标固定看第 10 分钟，恰好在烟雾加重生效前。加重时以仿真方形画布中心为圆心，半径 1 千米内烟雾系数乘 1.8，上限 0.20。静态组保留初始烟雾。</p>
     <p>每局含 12 个真实目标和 8 个假目标。停机会占用核实及真目标广播时间，不停机则即时核实。发现顺序、时刻与停机次数由实际航迹决定。跨机重叠统计已覆盖格中被两架或更多不同飞机看过的比例，包含必要交接和路过。</p>
     <p>同机重访按格去重。同一架飞机的两次观测之间，至少有一次搜索采样没有看到该格才算重访。同一格可以同时有跨机重叠和同机重访，两项不能直接相加。</p>
@@ -174,7 +194,7 @@
     <p>收尾匹配统计只看所选版本都完成的地图。从达到 95% 起，到搜完全图之前，汇总至少产出一条匹配的决策次数。自 v1.3.0 起只计当前空闲飞机，即将完成任务的飞机只提供预测。接力和出口复议另计。一个候选区也可能包含多个格子。该项按决策次数计数，不能用作耗时比例。</p>
     <p>本实验关闭随机坠机，将电池设为 500 Wh，保留返航约束，便于观察调度。历史回放采用独立条件。图中“—”表示没有满足该行条件的配对，未完成局仍计入达标率和覆盖均值。接近 100% 的覆盖率不代表搜完。</p>
   </details>
-  <footer>实验 13　·　沿用实验 07 的配对条件　·　数据已内嵌，可离线使用</footer>
+  <footer>v1.1 至 v2.5　·　沿用实验 07 的配对条件　·　数据已内嵌，可离线使用</footer>
 </main>
 <script type="application/json" id="dataset">{{data}}</script>
 <script type="application/json" id="caseData">{{study}}</script>

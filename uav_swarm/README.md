@@ -1,5 +1,7 @@
 # 灾害搜救下无人机集群协同搜索（课程设计一）
 
+[首页全图耗时拆解](../frontend/index.html#timing)覆盖 v1.1 至 v2.5 的 14 个调度版本。沿用实验 07 的 16 张历史地图与 192 组条件。可在本目录运行 `python -B extend_comparison_v20_v25.py --workers 6` 补跑 v2 系列，再运行 `python -B ../frontend/compare/build.py` 重建离线页。中断后可加 `--resume`。6 和 12 架时，v2.0、v2.1 实跑并沿用 v1.9 的接力规则，v2.3 至 v2.5 按策略回退，归档显式引用 v2.2。各版学习决策请选 9 架查看，独立测试见各实验报告。
+
 v2.5.0 让 LightGBM 校正单区工时，起飞前和飞行中都能移动责任区边界。[离线回放与散点图](../frontend/learned.html#pareto)收录 196 个场景。[实验 19 报告](../docs/24_v2.5.md)拆开规则调区、仅开局学习、仅途中学习和两处学习，讲解单区估得更准但全队未稳定提速的原因。策略名为 `dynamic_v25`，配置为 `configs/exp19_dynamic_v25.yaml`。运行只需现有仿真环境，重新训练需要 LightGBM。
 
 v2.4.0 学习相对 v2.2 的全图节省与重点等待变化，用七组模型间的分歧筛选换案。[离线帕累托图](../frontend/learned.html#pareto)保留历史场景并加入 64 组新测试，可逐步加回筛选规则、查看错过的双优方案。[实验 18 报告](../docs/23_v2.4.md)说明为什么新测试全部保留了原案，以及怎样复跑。策略名为 `dynamic_v24`，配置为 `configs/exp18_dynamic_v24.yaml`。

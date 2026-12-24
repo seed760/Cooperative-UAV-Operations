@@ -83,6 +83,39 @@ for(const [folder,v] of [["exp12_joint",8],["exp13_finish",9]]){
     scene.runs[version] = replay.run;
   }
 }
+const newer = require("../../uav_swarm/experiments/comparison_v2/runs.json");
+assert.deepEqual(newer.versions, Array.from({length:6}, (_,i) => `v2.${i}.0`));
+assert.equal(newer.pairs.length,192);
+data.meta.versions.push(...newer.versions);
+data.pairs.forEach(({runs, ...expected}, i) => {
+  const {runs:results, ...meta} = newer.pairs[i];
+  assert.deepEqual(meta,expected);
+  for(const v of newer.versions) {
+    const result = results[v];
+    if (meta.fleet !== 9 && newer.versions.slice(3).includes(v)) {
+      assert.deepEqual(result,{fallback:"v2.2.0"});
+      runs[v] = {...results[result.fallback],...result};
+    } else {
+      assert.equal(result.samples.length, Math.ceil(result.end/60)+1);
+      assert.equal(result.samples.at(-1)[0] === meta.valid, result.tFull !== null);
+      if(!meta.pause) assert.equal(result.samples.at(-1)[4],0);
+      if(meta.fleet !== 9 && v !== "v2.2.0") assert.deepEqual(result.samples,runs["v1.9.0"].samples);
+      runs[v] = result;
+    }
+  }
+});
+// 核对另两次实验独立归档的同场景 U 形图。
+const switches = require("../../uav_swarm/experiments/exp18_switch/runs.json").demo;
+const boundaries = require("../../uav_swarm/experiments/exp19_boundary/runs.json").overlay.filter(p=>p.seed===2003);
+assert.equal(boundaries.length,2);
+for (const source of [...switches,...boundaries]) {
+  const pair = data.pairs.find(p=>scenarioKey(p)===scenarioKey(source));
+  assert.equal(pair.digest,source.digest);
+  for (const [version,ref] of Object.entries(source.runs)) {
+    const run = pair.runs[`v${version[1]}.${version[2]}.0`];
+    assert.deepEqual([run.t95,run.tFull,run.tHome], [ref.t95,ref.full,ref.home]);
+  }
+}
 const ablation = require("../../uav_swarm/experiments/exp09_paired/ablation.json");
 const {select, stats, point} = comparison(data, original);
 const page = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
@@ -97,7 +130,7 @@ for (const name of ["app.js", "metrics.js", "study.js", "style.css"]) {
   const normalize = s => s.replaceAll("\r\n", "\n");
   assert.ok(normalize(page).includes(normalize(fs.readFileSync(path.join(__dirname, name), "utf8"))));
 }
-assert.deepEqual(data.meta.versions, ["v1.1.0", "v1.2.0", "v1.3.0", "v1.4.0", "v1.5.0", "v1.6.0", "480m", "v1.8.0", "v1.9.0"]);
+assert.deepEqual(data.meta.versions, ["v1.1.0", "v1.2.0", "v1.3.0", "v1.4.0", "v1.5.0", "v1.6.0", "480m", "v1.8.0", "v1.9.0", ...newer.versions]);
 assert.deepEqual(JSON.parse(page.match(/id="v6ablation">(.+?)<\/script>/s)[1]),
   v6cases.pairs.map(p=>({pause:p.pause,...p.runs})));
 assert.equal(v6cases.pairs.length,32);
@@ -183,10 +216,10 @@ for (const [scene,pair] of [[study,u],[pauseStudy,storm],[cross,demo]]) for (con
     });
   }
 }
-const choices = [...page.match(/<select id="compare".*?<\/select>/s)[0].matchAll(/value="(\d+)"/g)].map(m => m[1]);
-assert.deepEqual(choices, ["78","57","58","578","08","01234578","45","65","465","012345","35","25","15","05","34","01234","24","14","04","23","0123","13","03","012","12","02","01"]);
+const choices = [...page.match(/<select id="compare".*?<\/select>/s)[0].matchAll(/value="([0-9a-z]+)"/g)].map(m => m[1]);
+assert.deepEqual(choices, ["012345789abcde","89abcde","9abcde","8e","89","9a","ab","bc","cd","de","78","57","58","578","08","01234578","45","65","465","012345","35","25","15","05","34","01234","24","14","04","23","0123","13","03","012","12","02","01"]);
 for (const ids of choices) {
-  const chosen = [...ids].map(i => data.meta.versions[i]);
+  const chosen = [...ids].map(i => data.meta.versions[parseInt(i,36)]);
   const {stats, curve} = comparison(data, chosen);
   for (const fleet of [6,9,12]) for (const smoke of [true,false]) for (const pause of [true,false]) {
     const g = select({fleet,smoke,pause});
@@ -206,4 +239,4 @@ for (const ids of choices) {
     }
   }
 }
-console.log(`Exp12/13, U2003 and cross2004 replays match. All ${choices.length} selections × 12 groups × 61 deadlines passed.`);
+console.log(`v1.1–v2.5, U2003 and cross2004 replays match. All ${choices.length} selections × 12 groups × 61 deadlines passed.`);

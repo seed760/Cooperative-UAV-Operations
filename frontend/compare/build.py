@@ -35,6 +35,33 @@ def add_version(dataset, study, folder, number):
             raise ValueError(f"{version} 回放时间与配对实验不一致")
 
 
+def add_v2(dataset):
+    extra = json.loads((DATA.parent.parent / "comparison_v2/runs.json").read_bytes())
+    versions = [f"v2.{n}.0" for n in range(6)]
+    if extra["versions"] != versions or len(extra["pairs"]) != 192:
+        raise ValueError("v2 系列补跑不完整")
+    for pair, row in zip(dataset["pairs"], extra["pairs"], strict=True):
+        runs = row.pop("runs")
+        if set(runs) != set(versions) or row != {k: v for k, v in pair.items() if k != "runs"}:
+            raise ValueError(f"v2 配对条件不一致，种子 {pair['seed']}")
+        for v in versions:
+            run = runs[v]
+            if pair["fleet"] != 9 and v in versions[3:]:
+                if run != {"fallback": "v2.2.0"}:
+                    raise ValueError(f"{v} 非九机组缺少策略来源")
+                run = {**runs["v2.2.0"], **run}
+            elif "fallback" in run:
+                raise ValueError(f"{v} 非预期回退")
+            samples, full = run["samples"], run["tFull"]
+            if (len(samples) != (run["end"] + 59) // 60 + 1
+                    or any(len(s) != len(dataset["meta"]["columns"]) for s in samples)
+                    or (samples[-1][0] == pair["valid"]) != (full is not None)
+                    or (full is not None and not 0 <= run["t95"] <= full <= run["end"])):
+                raise ValueError(f"{v} 采样或完成时间错误，种子 {pair['seed']}")
+            pair["runs"][v] = run
+    dataset["meta"]["versions"].extend(versions)
+
+
 def build():
     dataset = json.loads(DATA.read_text(encoding="utf-8"))
     if dataset["meta"]["versions"] != ["v1.1.0", "v1.2.0", "v1.3.0"]:
@@ -94,6 +121,7 @@ def build():
                 {k:v for k,v in row.items() if k not in ("runs","home")}
                 or p["runs"]["v1.5.0"] != row["runs"]["off"]):
             raise ValueError("实验 10 的消融与原有场景不匹配")
+    add_v2(dataset)
     data = json.dumps(dataset, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     html = (HERE / "template.html").read_text(encoding="utf-8")
     for name in ("style.css", "metrics.js", "app.js", "study.js"):
