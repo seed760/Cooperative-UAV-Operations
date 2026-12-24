@@ -45,6 +45,7 @@
     const early = mode === "early", routePair = mode === "tail13";
     [first,latest] = early ? ["v1.1.0","v1.3.0"] :
       routePair ? ["v1.2.0","v1.3.0"] :
+      mode === "sweep" ? ["v1.3.0","v1.4.0"] :
       mode === "legacy" ? ["v1.4.0","v1.5.0"] :
       mode === "pause" ? ["v1.5.0","v1.6.0"] : ["v1.8.0","v1.9.0"];
     const source = pause ? pauseRuns : scene.runs;
@@ -78,7 +79,7 @@
       const kind = e.kind === "partial" ? "拆分" : "整块";
       return `<button data-index="${i}">${clock(e.t_s)}　${e.from_uav_id} → ${e.to_uav_id} 号机 · ${kind} ${e.cells.length} 格</button>`;
     }).join("");
-    layer.value = "path";
+    layer.value = mode === "sweep" ? "reentered" : "path";
     pilot.value = "all";
     tail = false;
     setRange(cross ? 1360 : undefined);
@@ -310,14 +311,15 @@
   const presets = new Map([
     ["baseline", ["01"]], ["summary", ["012"]], ["learn", ["89abcde"]],
     ["final", ["8e"]], ["start", ["012","early",600]],
-    ["tail", ["12","tail13",486,true]],
+    ["tail", ["12","tail13",486,true]], ["sweep", ["23","sweep"]],
     ["relay", ["34","legacy",1616]], ["partition", ["45","pause",0]]
   ]);
   if (presets.has(preset)) {
     const [group, scene, seconds, lastFive] = presets.get(preset);
     $("compare").value = group;
-    if (scene) {
-      $("scenario").value = scene;
+    if (scene) $("scenario").value = scene;
+    // 扫掠演示保留上方 16 张加烟停机图的均值，下面独立回放静态 U 形图。
+    if (scene && scene !== "sweep") {
       $("seed").value = 2003;
       $("smoke").value = ["early","tail13"].includes(scene) ? 0 : 1;
       $("pause").value = ["legacy","pause"].includes(scene) ? 1 : 0;

@@ -14,9 +14,9 @@ function line(c,path,ink,width,dash=[]) {
   c.beginPath();c.strokeStyle=ink;c.lineWidth=width;c.setLineDash(dash);
   path.forEach(([x,y],j)=>j?c.lineTo(x,y):c.moveTo(x,y));c.stroke();c.setLineDash([]);
 }
-function base(id,scene,fill) {
+function base(id,scene,fill,pad=10) {
   const canvas=$(id), c=canvas.getContext("2d"), w=canvas.width,h=canvas.height;
-  const unit=(Math.min(w,h)-20)/scene.n, pitch=unit/scene.grid;
+  const unit=(Math.min(w,h)-2*pad)/scene.n, pitch=unit/scene.grid;
   const dx=(w-unit*scene.n)/2,dy=(h-unit*scene.n)/2;
   const xy=([x,y])=>[dx+x*pitch,h-dy-y*pitch];
   c.clearRect(0,0,w,h);
@@ -38,15 +38,41 @@ const u=D.u;
 for(const [id,ver] of [["owner19","v19"],["owner22","b240"]]) {
   base(id,u,i=>colors[u[ver].owner[i]]||dim);
 }
-const assigned=new Map(u.opening.flatMap(job=>job.cells.map(k=>[k,job.uid])));
-const map=base("open16",u,(_,k)=>colors[assigned.get(k)]||dim);
-for(const job of u.opening){
-  const a=job.cells;
-  const avg=f=>a.reduce((s,k)=>s+f(k),0)/a.length+.5;
-  const [x,y]=map.xy([avg(k=>k%u.n)*20,avg(k=>Math.floor(k/u.n))*20]);
-  const c=map.c;c.fillStyle="#051920";c.textAlign="center";c.font="bold 31px Microsoft YaHei";
-  c.fillText(String(job.uid),x,y+10);
+function showOpening(version) {
+  const jobs = u.opening[version], fixed = version === "v1.5.0";
+  const assigned = new Map(jobs.flatMap(job => job.cells.map(k => [k, job.uid])));
+  // 顶部的完整窗口超出地图 5 行，留出白色虚线框的空间。
+  const {c, xy} = base("open16", u, (_, k) => colors[assigned.get(k)] || dim, 32);
+  const pitch = xy([u.grid,0])[0] - xy([0,0])[0];
+  // 与调度器对齐，按地图原点绘制固定窗口，边框延伸到有效范围以外。
+  if (fixed) {
+    for (const job of jobs) {
+      const cell = job.cells[0], col = Math.floor(cell % u.n / 16) * 16;
+      const row = Math.floor(cell / u.n / 16) * 16;
+      const [x,y] = xy([col*u.grid,(row+16)*u.grid]);
+      c.strokeStyle = "#ffffffb8";
+      c.lineWidth = 2.2;
+      c.setLineDash([6,5]);
+      c.strokeRect(x,y,16*pitch,16*pitch);
+    }
+    c.setLineDash([]);
+  }
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  for (const {cells,uid} of jobs) {
+    const avg = f => cells.reduce((s,k) => s+f(k),0)/cells.length+.5;
+    const [x,y] = xy([avg(k => k%u.n)*u.grid,avg(k => Math.floor(k/u.n))*u.grid]);
+    c.fillStyle = "#051920";
+    c.font = "bold " + (cells.length < 100 ? 24 : 31) + "px Microsoft YaHei";
+    c.fillText(String(uid),x,y+1);
+  }
+  for (const b of $("openingModes").children) b.setAttribute("aria-pressed", b.dataset.opening === version);
+  $("openingNote").textContent = fixed
+    ? "虚线框为 16 × 16 格。5 号机领到 256 格，4 号机在地图边缘只有 14 × 5 = 70 格。"
+    : "5 号机领到 576 格，预计扫掠 192 秒、核实约 45 秒，合计约 237 秒，整块保留。";
 }
+for (const b of $("openingModes").children) b.onclick = () => showOpening(b.dataset.opening);
+showOpening("v1.6.0");
 for(const v of [18,19]){
   const d=D.cross[v];
   tracks(base("cross"+v,D.cross,i=>d.first[i]>1360?"#ffb370":dim),d.tracks,4);

@@ -93,7 +93,19 @@ def collect():
     assert log["metrics"]["confirmed"] == 12 and log["metrics"]["raw_final"] == 0.96875
     assert len(log["world"]["valid_cells"]) == 16896
     assert sum(len(s["coverage_added_cells"]) for s in log["snapshots"]) == 16368
-    demo["opening"] = read("exp10_paired/u2003_pause")["run"]["opening"]["v1.6.0"]
+    scene = read("exp10_paired/u2003_pause")
+    assert scene["valid"] == u["valid"] and scene["n"] == u["n"] and scene["grid"] == 20
+    demo["opening"] = scene["run"]["opening"]
+    old = {j["uid"]: j["cells"] for j in demo["opening"]["v1.5.0"]}
+    assert len(old) == 9 and len(old[5]) == 256 and len(old[4]) == 70
+    n = scene["n"]
+    assert (len({k % n for k in old[4]}), len({k // n for k in old[4]})) == (14, 5)
+    for cells in old.values():
+        r, c = divmod(cells[0], n)
+        assert set(cells) == {k for k in scene["valid"]
+                              if k // n // 16 == r // 16 and k % n // 16 == c // 16}
+    job = next(j for j in demo["opening"]["v1.6.0"] if j["uid"] == 5)
+    assert (len(job["cells"]), round(job["sweep"]), round(job["pause"])) == (576, 192, 45)
     new = [p["runs"] for p in read("exp16_global/runs")["pairs"] if p["sample"] == "new"]
     assert len(new) == 64
     points = [[k, mean(p[k]["mean"] for p in new), mean(p[k]["full"] for p in new)]
@@ -105,6 +117,11 @@ def collect():
     samples = [c for c in read("exp11_fill/cases")["cases"] if c["source"] == "snapshot"]
     assert len(samples) == 222
     fill = next(c for c in samples if c["seed"] == 2014 and c["uid"] == 8 and c["task"] == 32)
+    local, toward = fill["local"], fill["runs"]["base"]
+    assert round(local["total"] - toward["total"]) == 445
+    baseline = mean(c["runs"]["base"]["total"] for c in samples)
+    best = mean(min(r["total"] for r in c["runs"].values()) for c in samples)
+    assert round((1 - best / baseline) * 100, 2) == 4.81
     return dict(a2=partition(), changes=changes, times=times, gains=gains, u=demo,
                 cross=cross, points=points, rows=rows, fill=fill)
 
