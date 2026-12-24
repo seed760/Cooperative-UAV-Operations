@@ -1,4 +1,4 @@
-"""将实验 17 和 18 的四策略轨迹、每个开局的预测与实测打包成离线页。"""
+"""将实验 17 至 19 的五策略轨迹、每个开局的预测与实测打包成离线页。"""
 
 from importlib import import_module
 import json
@@ -12,7 +12,9 @@ from run_v23_data import OUT, make, case  # noqa: E402
 from run_v22_comparison import make as previous  # noqa: E402
 from run_v24_data import OUT as LATEST, make as make24  # noqa: E402
 from analyze_v24 import validate  # noqa: E402
-from learned.pareto_data import locations24  # noqa: E402
+from learned.pareto_data import locations24, layer as preview, shifted, replace_prior  # noqa: E402
+from run_v25_comparison import make as make25, overlay  # noqa: E402
+from analyze_v25 import read as read25, validate as validate25  # noqa: E402
 from learned.pareto import markup  # noqa: E402
 
 renderer = import_module("global.build")
@@ -21,6 +23,7 @@ NAMES = {
     "v22": "v2.2 · 规则开局",
     "v23": "v2.3 · 学习开局",
     "v24": "v2.4 · 相对收益",
+    "v25": "v2.5 · 工时调区",
 }
 
 
@@ -28,6 +31,25 @@ def build():
     archive = json.loads((LATEST / "runs.json").read_bytes())
     validate(archive)
     loc = locations24(archive)
+    experiment = read25()
+    for p, row in zip(
+        archive["demo"] + archive["pairs"] + archive["history"],
+        experiment["overlay"],
+        strict=True,
+    ):
+        p["runs"].update(row["runs"])
+    ref = previous(archive["demo"][0], "v19")
+    for item, prior in zip(loc["extra"], shifted(ref), strict=True):
+        with replace_prior(prior):
+            row = overlay(item["case"])
+            validate25(row)
+            item["case"]["runs"].update(row["runs"])
+    archive["boundary"] = experiment["pairs"]
+    for p in archive["boundary"][::4]:
+        sim = previous(p, "v19")
+        if sim.recorder.digest != p["digest"]:
+            raise ValueError("调区测试地图不匹配")
+        loc["maps"][str(p["seed"])] = preview(sim)
     chart = markup(archive, loc)
     train = json.loads((OUT / "training.json").read_bytes())
     base = None
@@ -36,7 +58,11 @@ def build():
             raise ValueError("演示场景变化")
         for key in NAMES:
             r = renderer.Trace()
-            if key == "v24":
+            if key == "v25":
+                sim = make25(p, recorder=r)
+                if sim.scheduler.edits != p["runs"][key]["edits"]:
+                    raise ValueError("调区决策变化")
+            elif key == "v24":
                 sim = make24(p, recorder=r)
                 chosen = p["switch"]
                 if (
@@ -67,6 +93,7 @@ def build():
         names=NAMES,
         cases=archive["demo"],
         study=archive["pairs"],
+        boundary=archive["boundary"],
         history=archive["history"],
         switchRule=json.loads((LATEST / "training.json").read_bytes())["selection"][
             "rule"
@@ -86,6 +113,7 @@ def build():
         template.index('<section class="bar">') : template.index('<section id="table">')
     ]
     controls = controls.replace("734 个重点格", f"{len(base['high'])} 个重点格")
+    controls = controls.replace('<div id="cards"></div>', (HERE / "boundary.html").read_text(encoding="utf8"))
     html = (HERE / "template.html").read_text(encoding="utf8")
     for k, v in {
         "controls": controls,

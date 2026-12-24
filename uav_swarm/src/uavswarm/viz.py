@@ -34,6 +34,7 @@ POLICY_LABEL = {
     "dynamic_v8": "动态协同 v1.8.0",
     "dynamic_v9": "动态协同 v1.9.0",
     "dynamic_v20": "动态协同 v2.0.0",
+    "dynamic_v25": "动态协同 v2.5.0",
     "dynamic_v24": "动态协同 v2.4.0",
     "dynamic_v23": "动态协同 v2.3.0",
     "dynamic_v22": "动态协同 v2.2.0",

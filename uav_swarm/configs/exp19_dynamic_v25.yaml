@@ -1,0 +1,73 @@
+experiment:
+  name: exp19_dynamic_v25
+  output_dir: experiments/exp19_dynamic_v25
+
+dynamic_v25:
+  verify_pause: true
+  completion:
+    raw_coverage_target: 1.0
+  survey:
+    tile_cells: 16
+    sparse_cells: 36
+    choose_direction: true
+    adaptive_sweep: true
+    lookahead_s: 45
+    exit_weight: 0.45
+    repeat_weight: 0.35
+    priority_bonus_s: 180
+  coordination:
+    share_work: true
+    pause_decision: true
+    next_area: true
+    min_gain_s: 12
+    cooldown_s: 24
+    min_part_cells: 6
+    broadcast_probability: 0.5
+  return:
+    reserve_battery_frac: 0.10
+    return_safety_factor: 1.20
+    service_safety_factor: 1.15
+  smoke_changes: []
+  planning:
+    adaptive: true
+    late_exit: true
+    estimate_pauses: true
+    separate_priority: true
+    unit_cells: 8
+    window_units: 3
+    target_s: 240
+    tail_target_s: 95
+    review_at: 0.70
+    exit_gain_s: 6
+    expected_points: 20
+    pause_cost_s: 36
+    record: false
+  joint:
+    routes: true
+    repartition: true
+    period_s: 90
+    cooldown_s: 100
+    gain_s: 16
+    max_gap_m: 160
+    max_pairs: 2
+    max_cells: 180
+    route_gain_s: 4
+    confidence_s: 15
+    record_events: false
+  finish:
+    batch: true
+    lab: true
+    batch_at: 0.85
+    lab_at: 0.95
+    final_at: 0.98
+    wait_s: 20
+    owners: 4
+    lab_cells: 180
+    reserve_gain_s: 12
+  global_plan:
+    budget_s: 240
+    hot_routes: true
+    boundaries: true
+    opening: auto
+  learning:
+    mode: both

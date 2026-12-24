@@ -6,6 +6,8 @@
   font-variant-numeric:tabular-nums;container-type:inline-size;min-width:0
 }
 #pareto *{box-sizing:border-box}
+#pareto [hidden]{display:none!important}
+#pfSummary{margin-top:8px;color:var(--pf-front)}
 #pareto h2{margin:0;font-size:18px;letter-spacing:.2px}
 .pf-bar,.pf-keys,.pf-tools,.pf-legend,.pf-lower{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .pf-bar,.pf-tools{justify-content:space-between}
@@ -41,7 +43,7 @@
 @container(max-width:735px){.pf-layout{grid-template-columns:minmax(0,1fr);gap:12px}.pf-row{grid-template-columns:minmax(0,1fr) 68px 68px}#pareto button.pf-row{padding:4px 6px}}
 @container(max-width:430px){#pareto button,#pareto select{font-size:12px;padding:5px 6px}.pf-row{grid-template-columns:minmax(0,1fr) 53px 55px;gap:2px}.pf-legend{font-size:11px;gap:5px 8px}.pf-lower{align-items:flex-start;font-size:12px}#pfMap{width:70px;height:70px}.pf-row i{min-width:26px}#pfStory{font-size:13px}.pf-keys span{display:none}#pareto button.pf-row{padding:5px 3px}}
 #pfExamples{display:flex;gap:5px;flex-wrap:wrap;margin-left:auto}
-#pfVersions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+#pfVersions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px;margin:0 0 12px}
 #pareto #pfVersions button{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 6px;text-align:left;padding:8px 12px}
 #pfVersions span{color:var(--pf-sub);font-size:12px}
 #pareto #pfVersions [aria-pressed=true]{border-color:var(--pf-focus);color:var(--pf-focus);background:color-mix(in srgb,var(--pf-focus) 8%,transparent)}

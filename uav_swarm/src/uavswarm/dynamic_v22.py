@@ -329,6 +329,9 @@ class DynamicV22Scheduler(DynamicV9Scheduler):
             self._capacity_next_t = 0.0
             self._replan_idle(sim, "smoke_change", include_new=False)
 
+    def _region_seconds(self, u, ids, choice):
+        return choice.plan.seconds
+
     def _rebalance(self, sim, reason):
         # 85% 后原任务常已破碎，恢复 v1.9 的跨区重切与批量接力。
         if not self.selected or self.world.raw >= self.batch_at:
@@ -375,7 +378,10 @@ class DynamicV22Scheduler(DynamicV9Scheduler):
             for x, y in zip(a[diff], b[diff]):
                 if x in lookup and y in lookup:
                     pairs.add(tuple(sorted((lookup[x], lookup[y]))))
-        eta = {i: c.plan.seconds for i, c in current.items()}
+        eta = {
+            i: self._region_seconds(people[i], tasks[i].cells, c)
+            for i, c in current.items()
+        }
         ranked = []
         for i, j in sorted(pairs):
             if eta[i] < eta[j]:
@@ -406,9 +412,11 @@ class DynamicV22Scheduler(DynamicV9Scheduler):
                 self.stats["proposals"] += 1
                 left = self._alternatives(a[0], x)
                 right = self._alternatives(b[0], y)
+                right_cost = [(q, self._region_seconds(b[0], y, q)) for q in right]
                 for p in left:
-                    for q in right:
-                        after = [p.plan.seconds, q.plan.seconds]
+                    left_cost = self._region_seconds(a[0], x, p)
+                    for q, seconds in right_cost:
+                        after = [left_cost, seconds]
                         gain = eta[i] - max(after)
                         if gain <= self.margin or sum(after) > sum(base) + 0.25 * gain:
                             continue

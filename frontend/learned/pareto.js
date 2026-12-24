@@ -20,11 +20,20 @@ function mountPareto(onScene){
   const controlled=s=>s && (s.map==="near" || s.map==="far");
   scenes.forEach((s,i)=>scene.add(new Option(s.title,i)));
   const shortcuts=document.querySelectorAll("#pareto [data-pf]");
-  const versions=[...new Set(scenes[0].points.flatMap(p=>p.tag?p.tag.split(" · "):[]))].sort((a,b)=>a.localeCompare(b,"en",{numeric:true}));
+  const versions=s=>["v2.2","v2.3","v2.4","规则调区","v2.5-A","v2.5-B","v2.5"].filter(v=>pick(s,v));
   const pick=(s,name)=>s.points.find(p=>p.tag.split(" · ").includes(name));
   const changed=scenes.filter(s=>s.group==="test" && pick(s,"v2.4")!==pick(s,"v2.2"));
   const diff=s=>pick(s,"v2.4").full-pick(s,"v2.2").full;
+  const study25=scenes.filter(s=>s.group==="boundary");
+  const effect25=s=>pick(s,"v2.5").full-pick(s,"v2.2").full;
+  if(study25.length){
+    const avg=k=>study25.reduce((total,s)=>total+pick(s,"v2.5")[k]-pick(s,"v2.2")[k],0)/study25.length;
+    const delta=v=>(v>0?"+":"")+v.toFixed(1)+" 秒";
+    el("Summary").textContent="独立调区测试 · "+study25.length+" 组平均变化　v2.5 相对 v2.2　全图 "+delta(avg("full"))+"　重点平均 "+delta(avg("mean"))+"　负值表示更快";
+  }
   for(const [name,items] of [
+    ["调区提速",study25.filter(s=>effect25(s)<0).sort((a,b)=>effect25(a)-effect25(b))],
+    ["调区变慢",study25.filter(s=>effect25(s)>0).sort((a,b)=>effect25(b)-effect25(a))],
     ["换案提速",changed.filter(s=>diff(s)<0)],
     ["换案变慢",changed.filter(s=>diff(s)>0)],
     ["海岸 · 静态",scenes.filter(s=>s.seed===66009 && !s.pause && !s.smoke)],
@@ -41,7 +50,7 @@ function mountPareto(onScene){
   }
   function missed(s){
     const v=pick(s,"v2.4");
-    return s.points.filter(p=>!p.ref && p.full<v.full && p.mean<v.mean && p.mean<=240)
+    return s.points.filter(p=>!p.ref && p.tag!=="v2.5" && p.full<v.full && p.mean<v.mean && p.mean<=240)
       .sort((a,b)=>a.full-b.full || a.mean-b.mean)[0];
   }
   const opportunities=scenes.filter(s=>s.group==="test" && missed(s));
@@ -55,7 +64,7 @@ function mountPareto(onScene){
       metric.value="mean";
       switchTo(scenes.indexOf(s));
       select(missed(s));
-      el("Effect").textContent="事后复盘 · 新测试中有 "+opportunities.length+" 组存在全图和重点平均都更快、重点平均也达标的候选。已定位其中全图最快的一套，横轴切回重点平均。";
+      el("Effect").textContent="事后复盘 · 换案测试中有 "+opportunities.length+" 组存在全图和重点平均都更快、重点平均也达标的候选。已定位其中全图最快的一套，横轴切回重点平均。";
     };
     el("Examples").append(b);
   }
@@ -68,9 +77,9 @@ function mountPareto(onScene){
       '<path fill="var(--pf-warm)" d="'+m.hot.map(span).join("")+'"/>'+
       m.starts.map(([a,b])=>'<circle cx="'+a+'" cy="'+(n-b)+'" r="3" fill="var(--pf-focus)" stroke="var(--pf-card)" stroke-width=".8"/>').join("");
     el("Location").innerHTML='<b style="color:var(--pf-warm)">■ '+m.count+' 个高嫌疑格</b>　<b style="color:var(--pf-focus)">● 起点</b>　重点格到最近起点的平均距离为 '+fmt(m.distance)+' 米。';
-    const more=controlled(current)?"同图位置实验 · 近远两局仅交换两个同形区域的嫌疑度，静态不停机，共用坐标轴。":
+    const more=current.group==="boundary"?"实验 19 调区测试 · 六组策略独立仿真。下方决策复盘列出开局移动和途中交接。":controlled(current)?"同图位置实验 · 近远两局仅交换两个同形区域的嫌疑度，静态不停机，共用坐标轴。":
       current.source<2?"U 形演示 · 原始嫌疑分布。切换「热点移近 / 移远」可做同图对照。":current.group==="history"?"实验 17 历史复盘 · 仅作回看，不计入 v2.4 的独立测试。":
-      "实验 18 独立测试 · 同一局内比较。不同种子还会改变地图、起点和烟雾。";
+      "实验 18 换案测试 · 同一局内比较。不同种子还会改变地图、起点和烟雾。";
     el("Scope").textContent=more;
   }
 
@@ -161,7 +170,7 @@ function mountPareto(onScene){
       return;
     }
     const t=experiments[stage];
-    el("Effect").textContent="新测试 64 组相对 v2.2　换案 "+t.changes+" 次（"+t.wins+" 快 / "+t.losses+" 慢 / "+
+    el("Effect").textContent="换案测试 64 组相对 v2.2　换案 "+t.changes+" 次（"+t.wins+" 快 / "+t.losses+" 慢 / "+
       (t.changes-t.wins-t.losses)+" 平）　全图平均"+timeDiff(t.diff)+"　重点平均"+timeDiff(t.wait)+"　超标 "+t.breaches+" 组";
   }
   function select(p,mode=null){
@@ -169,7 +178,7 @@ function mountPareto(onScene){
     trial();
     active=p;
     el("Versions").replaceChildren();
-    for(const v of versions){
+    for(const v of versions(current)){
       const q=pick(current,v), b=document.createElement("button");
       b.type="button";
       b.setAttribute("aria-pressed",q===p);
@@ -184,7 +193,7 @@ function mountPareto(onScene){
       return name+(d===0?"持平":d<.05?"快不到 0.1 秒":"快 "+fmt(d)+" 秒");
     }
     const why=better?code(better)+" "+better.name+" 更好，"+gain(x,xLabels[x])+"，"+gain("full","全图")+"。":
-      best.length===1?"同时取得本组两项最小值。":"在前沿上。想让其中一项更快，就要牺牲另一项。";
+      best.every(q=>q.full===p.full && q[x]===p[x])?"同时取得本组两项最小值。":"在本组前沿上，改善一项需要牺牲另一项。";
     const base=pick(current,"v2.2");
     const change=p===base?"":("相对 v2.2，"+xLabels[x]+timeDiff(p[x]-base[x])+"，全图"+timeDiff(p.full-base.full)+"。");
     el("Story").textContent=code(p)+" "+title(p)+"　"+change+why;
@@ -196,6 +205,8 @@ function mountPareto(onScene){
     const previous=current;
     current=scenes[index];
     x=metric.value;
+    refs.closest("label").hidden=current.group==="boundary";
+    el("Summary").hidden=current.group!=="boundary";
     points=current.points.filter(p=>refs.checked||!p.ref);
     best=frontier(points,x);
     shortcuts.forEach(b=>b.setAttribute("aria-pressed",b.dataset.pf===scene.value));
@@ -212,7 +223,7 @@ function mountPareto(onScene){
       select(current.points[current.picks[stage]],stage);
     }else if(same || points.includes(active)){
       select(same||active,stage);
-    }else select(pick(current,"v2.4")||points[0],3);
+    }else select(pick(current,"v2.5")||pick(current,"v2.4")||points[0],null);
   }
   function switchTo(i){
     if(onScene && scenes[i].source!=null)onScene(scenes[i].source);

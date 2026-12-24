@@ -55,6 +55,8 @@ def dataset(archive, loc, demos_only=False):
         points.append(point(p["runs"]["v19"], "v1.9 滚动派工", ref=True))
         if nine:
             points.append(point(nine, "U 形九等分", ref=True))
+        if "v25" in p["runs"]:
+            points.append(point(p["runs"]["v25"], "工时调区", "v2.5"))
         if p["high"] != maps[map_key]["count"] or p["valid"] != sum(
             s[2] for s in maps[map_key]["mask"]
         ):
@@ -114,6 +116,38 @@ def dataset(archive, loc, demos_only=False):
                 key,
                 source=j + 2,
                 group="test" if fresh else "history",
+            )
+        labels = {
+            "v22": ("规则基线", "v2.2"),
+            "v24": ("相对收益", "v2.4"),
+            "geometry": ("沿用原估时", "规则调区"),
+            "a": ("只学开局", "v2.5-A"),
+            "b": ("只学途中", "v2.5-B"),
+            "v25": ("开局与途中", "v2.5"),
+        }
+        for p in archive.get("boundary", []):
+            key = str(p["seed"])
+            maps[key] = loc["maps"][key]
+            if p["high"] != maps[key]["count"] or p["valid"] != sum(
+                t[2] for t in maps[key]["mask"]
+            ):
+                raise ValueError("调区地图不符")
+            title = (
+                f"调区测试 · {key} {p['terrain']} · "
+                + ("加烟" if p["smoke"] else "静态")
+                + ("停机" if p["pause"] else "不停机")
+            )
+            scenes.append(
+                dict(
+                    title=title,
+                    map=key,
+                    group="boundary",
+                    source=len(scenes),
+                    points=[point(p["runs"][k], *v) for k, v in labels.items()],
+                    seed=p["seed"],
+                    smoke=p["smoke"],
+                    pause=p["pause"],
+                )
             )
     return dict(scenes=scenes, maps=maps, experiments=ablation(archive["pairs"]))
 
