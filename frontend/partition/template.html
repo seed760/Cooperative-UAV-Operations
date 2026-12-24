@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全局分区 · 协同搜救回放</title>
+<link rel="icon" href="data:,">
+<style>{{style.css}}</style>
+</head>
+<body><main>
+<header>
+  <div><div class="eyebrow"><svg viewBox="0 0 24 24" width="19" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 2 10 5-10 5L2 7Z M2 12l10 5 10-5M2 17l10 5 10-5"/></svg>协同搜救　/　分区实验</div>
+  <h1>同一张地图，六种开局</h1></div>
+  <div class="cases group" id="cases"><button data-case="0">静态烟雾 · 不停机</button><button data-case="1">加烟 · 停机核实</button></div>
+</header>
+<div class="summary"><span>U 形地图 2003　·　9 架无人机　·　14,670 格</span><span>统一使用 v1.9 动态协作　/　<a href="#table">查看四组结果 ↓</a></span></div>
+<section class="bar">
+  <div class="line">
+    <div class="group" id="layers"><button data-layer="path">飞行航迹</button><button data-layer="owner">开局分区</button><button data-layer="high">重点区</button><button data-layer="shared">跨机重叠</button></div>
+    <div id="pilots" aria-label="高亮指定飞机"></div>
+  </div>
+  <div class="line timeline">
+    <button id="play">▶ 播放</button>
+    <output id="clock" for="time"></output>
+    <input type="range" min="0" id="time" step="2" aria-label="仿真时刻">
+    <select id="speed" aria-label="播放倍率"><option>4×</option><option>12×</option><option selected>30×</option><option>60×</option><option>120×</option></select>
+    <div class="jumps"><button id="zero">起飞</button><button id="early">基准重点 90%</button><button id="ten">10 分钟</button><button id="first">首个搜完</button><button id="end">看全程</button></div>
+  </div>
+  <div class="line info"><span id="guide"></span><span id="notice"></span></div>
+</section>
+<div id="cards"></div>
+<section id="focus">
+  <h2>重点格等了多久？ <small>当前回放 · 全局统计</small></h2>
+  <p>逐格记录第一次被看到的时间，再对 734 个重点格取平均。点击「基准重点 90%」可停在 v1.9 刚扫完九成重点格的时刻。</p>
+  <div id="delay"></div>
+</section>
+<section id="table">
+  <h2>四组对照 <small>同图同起点 · 每格为一局</small></h2>
+  <p>表内依次为全图搜完用时和第 10 分钟的重点格覆盖率。蓝绿色标出各列最短用时。前两列可在上方回放。</p>
+  <div class="scroll"><table><thead><tr><th>开局方式</th><th>静态 · 不停机</th><th>加烟 · 停机</th><th>静态 · 停机</th><th>加烟 · 不停机</th></tr></thead><tbody></tbody></table></div>
+  <details open><summary>怎么看这场实验</summary>
+    <p>v1.9 只认领首批任务。其余五项在起飞时分完整张地图，以起点到分区中心的全队总距离最短为目标一对一匹配，保留电量和返航校验。后续统一允许调区、接力、补扫。飞机途中看到别人的格子也计入覆盖。</p>
+    <p>九等分针对这张 U 形图切出两臂各四块、连接段一块。Lloyd 从起点反复按最近中心分格并移动到质心。均衡 Lloyd 借鉴 DARP 的面积纠偏，对过大的区域提高距离代价，定期更新质心。它未复现原版 DARP 的起点锚定与连通修正。</p>
+    <p>加权 RCB 沿长轴按预计扫掠与核实工时递归分区。Hilbert 沿空间填充曲线排列有效格，等量分成九段。两者都可能把分离的区域分给同一架飞机。开局分区图下方显示按上下左右相邻判定的连通区块数。</p>
+    <p>重点格是先验嫌疑度最高的 5% 有效格。跨机重叠率为被不同飞机观察过的格数除以当前已覆盖格数。全图搜完要求 100% 有效格被观测。每步 2 秒，单机 500 Wh，无随机故障。加烟组在第 600 秒提高地图中心周边烟雾，停机组按遇到的疑似点核实。四组共 24 局，全部正常返航。仅供单图分析。</p>
+  </details>
+</section>
+</main>
+<script id="data" type="application/json">{{data}}</script>
+<script>{{app.js}}</script></body></html>
