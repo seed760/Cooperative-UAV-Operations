@@ -477,6 +477,31 @@ button[aria-pressed=true],#next{color:#135b99;font-weight:600}
  .mlMap #mlChange{min-height:auto}
 }
 
+.outlook{grid-template-columns:1.02fr 1fr;gap:50px;align-content:center}
+.split.outlook>div{align-self:stretch}
+.outlook h3{margin:0 0 10px}
+.outlook p{font-size:21px;line-height:1.55;text-wrap:pretty}
+.outlook p+h3{margin-top:22px}
+.outlook table{margin-bottom:15px}
+.outlook .dense td,.outlook .dense th{padding-block:10px}
+.outlook :is(th,td):nth-child(2),.outlook :is(th,td):nth-child(3){text-align:center}
+.outlook td.accent{font-weight:650}
+.outlookNext{font-size:21px}
+@media(max-aspect-ratio:4/5){
+ .outlook{grid-template-columns:minmax(0,1fr);gap:22px}
+ .outlook p,.outlookNext{font-size:16px}
+ .outlook .cfHeading{margin-bottom:8px}
+ .outlook .cfHeading h3{margin-bottom:0}
+ .outlook td{white-space:nowrap}
+ .outlook td:first-child{white-space:normal}
+ .outlook td:nth-child(2),.outlook td:nth-child(3){min-width:51px}
+ .outlook th:last-child{width:25%}
+ .outlookNext{margin-top:20px}
+ #body .mlData .allBoundary table:not(:has(th:nth-child(4))) :is(td,th):first-child{width:42%}
+ #body .allBoundary td:not(:first-child){white-space:nowrap}
+ #body .allBoundary :is(td,th){padding-inline:2px;font-size:13px}
+}
+
 .budgetLesson p{font-size:21px;line-height:1.55}
 .budgetLesson h3{margin-bottom:8px}
 #mlMapChoice{margin:0 0 10px}

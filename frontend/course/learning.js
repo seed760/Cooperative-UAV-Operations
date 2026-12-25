@@ -23,6 +23,14 @@ function learningLesson(){
     keys.forEach((b,k)=>b.onclick=()=>select(k));
     select(0);
   }
+  $("boundaryAll").onclick=()=>{
+    const names={v22:"v2.2 基准",v24:"v2.4 选择开局",geometry:"规则调区",a:"v2.5-A 仅开局校正",b:"v2.5-B 仅途中校正",v25:"v2.5 完整版"};
+    wrap("六种策略对照",
+      '<div class="allBoundary"><p>16 张新图各测 4 种条件。下表为 64 组平均用时，单位为秒，越短越好。</p>'+
+      table(["策略","全图搜完","重点等待"],D.rows.map(([key,full,wait])=>[names[key],full.toFixed(2),wait.toFixed(2)]))+
+      "<p>规则调区和 A 版都在起飞前尝试移动边界。前者用原公式估时，后者用模型校正估时。B 版保留 v2.2 的初始分区。</p>"+
+      "<p>规则调区的全图均值最短，B 版的重点格平均等待最短。完整版与 v2.2 相比，26 组更快、29 组更慢、9 组持平。</p></div>");
+  };
   const one={
     rcb:"是否递归二分",balanced:"是否工时均衡 Lloyd",pause:"是否停机核实",valid:"有效格数",
     aspect:"地图外接框宽高比",compact:"有效格占外接框比例",boundary:"周长除以格数平方根",

@@ -482,6 +482,31 @@ button[aria-pressed=true],#next{color:#135b99;font-weight:600}
  .mlMap #mlChange{min-height:auto}
 }
 
+.outlook{grid-template-columns:1.02fr 1fr;gap:50px;align-content:center}
+.split.outlook>div{align-self:stretch}
+.outlook h3{margin:0 0 10px}
+.outlook p{font-size:21px;line-height:1.55;text-wrap:pretty}
+.outlook p+h3{margin-top:22px}
+.outlook table{margin-bottom:15px}
+.outlook .dense td,.outlook .dense th{padding-block:10px}
+.outlook :is(th,td):nth-child(2),.outlook :is(th,td):nth-child(3){text-align:center}
+.outlook td.accent{font-weight:650}
+.outlookNext{font-size:21px}
+@media(max-aspect-ratio:4/5){
+ .outlook{grid-template-columns:minmax(0,1fr);gap:22px}
+ .outlook p,.outlookNext{font-size:16px}
+ .outlook .cfHeading{margin-bottom:8px}
+ .outlook .cfHeading h3{margin-bottom:0}
+ .outlook td{white-space:nowrap}
+ .outlook td:first-child{white-space:normal}
+ .outlook td:nth-child(2),.outlook td:nth-child(3){min-width:51px}
+ .outlook th:last-child{width:25%}
+ .outlookNext{margin-top:20px}
+ #body .mlData .allBoundary table:not(:has(th:nth-child(4))) :is(td,th):first-child{width:42%}
+ #body .allBoundary td:not(:first-child){white-space:nowrap}
+ #body .allBoundary :is(td,th){padding-inline:2px;font-size:13px}
+}
+
 .budgetLesson p{font-size:21px;line-height:1.55}
 .budgetLesson h3{margin-bottom:8px}
 #mlMapChoice{margin:0 0 10px}
@@ -1011,15 +1036,31 @@ button[aria-pressed=true],#next{color:#135b99;font-weight:600}
 </section>
 
 <section data-short data-demo="learned.html?sample=boundary&amp;seed=67000&amp;pause=1&amp;smoke=1#table" data-link="调区实验统计">
-<div class="k">v2.5　 /　 全队配对实验</div>
-<h2>单区估时误差降低 18.3%，全队却没稳定提速</h2>
-<p class="lead">16 张新图分别测试静态和加烟、即时和停机核实。每个条件下六套策略各飞一次，共 384 局</p>
-<div class="content split wide">
-<div><h3>64 组新条件的配对均值，单位为秒</h3><table class="dense"><thead><tr><th>调区方式</th><th>全图搜完</th><th>重点等待</th></tr></thead><tbody id="boundary"></tbody></table></div>
-<div><h3>42 组改了初始分工</h3><p>对照 v2.2，全程学习在 26 组更快、29 组更慢、9 组持平，平均多用 <strong>5.56 秒</strong>。</p>
-<h3>哪一步带来了收益？</h3><p>只用原估时调整开局，平均快 <b>8.31 秒</b>。加入模型后，单机独飞的误差降低了，队友支援和最后补漏仍会影响全队用时。</p></div></div>
-<footer>实验 19，种子 67000 至 67015。全程学习相对 v2.2 的平均用时差，按地图重采样的 95% 区间为 −7.94 至 +21.00 秒。</footer>
-<aside><p>从 v2.2 的第 0、300、600 秒取快照。训练用 64 张图的 2,097 条样本，验证另外用 32 张图。模型只看当前可见的 24 个特征，包括短航段、转弯、密度、烟雾、预计核实和进度。单机飞到最后一个责任格被看见，实测用时减去原估时就是训练标签。</p><p>例如原估时 1,000 秒，模型预测多算了 60 秒，就按 940 秒比较分工。调度器从两区接触面取一片连通格交给邻机，双方重新铺线。较慢一方预计要省超过 16 秒，并满足总工时、重点等待和安全条件才移动边界。</p><p>单区平均更准，仍可能把最关键的两条路线排错。队友还会顺路覆盖，单机训练看不到这种帮助。全程学习比 v2.2 快 26 局、慢 29 局、平 9 局。仅用规则调开局的均值快 8.31 秒，其差值区间也跨零，现有样本无法认定它稳定领先。</p><cite>docs/24。实验 19 的 summary.json、runs.json 和 training.json。对照表六组均来自同一批 64 个条件。</cite></aside>
+<div class="k">v2.5　 /　 研究展望</div>
+<h2>让模型预测一次交接能为全队节省多少时间</h2>
+<p class="lead">单区估时的平均绝对误差降低了 18.3%。在 64 组配对测试中，v2.5 完整版比 v2.2 平均多用 <strong>5.56 秒</strong></p>
+<div class="content split outlook">
+<div>
+<div class="cfHeading"><h3>模型在哪个阶段校正工时？</h3><button id="boundaryAll" class="cfMore">查看六组结果</button></div>
+<table class="dense" aria-label="各版本使用模型校正工时的阶段及全图搜索平均用时">
+<thead><tr><th>版本</th><th>起飞前</th><th>飞行中</th><th>全图均值（秒）</th></tr></thead>
+<tbody id="boundary"></tbody></table>
+<p>A 版和完整版的初始分区完全相同。完整版在飞行中也用模型，<b>64 组中有 59 组</b>的交接安排与 A 版不同。</p>
+</div>
+<div><h3>单机估时更准，为何全队未必更快？</h3>
+<p>模型估算一架飞机独立搜完本区的时间。实际飞行中，队友可能顺路帮忙，最后一格也可能在另一区。<b>64 次开局交接中有 28 次</b>没有缩短全队最长预计工时。</p>
+<h3>训练样本能否代表后期的分工？</h3>
+<p>2,097 条样本来自 v2.2 在第 0、300、600 秒的快照。v2.5 测试中，326 次途中交接中有 <b>97 次</b>发生在第 600 秒之后。模型在多轮改派后能否估准，仍需验证。</p>
+</div></div>
+<p class="limit outlookNext"><b>下一步</b>　补采多轮改派后的样本。从同一状态分别模拟交接和不交接，用两次全图搜索的用时差训练模型。</p>
+<footer>实验 19，16 张新图各测 4 种条件。完整版相对 v2.2 的全图用时差，按地图重采样的 95% 区间为 −7.94 至 +21.00 秒。</footer>
+<aside><p>上一页的 83 格交接让两架邻机中较慢的一架预计省了约 50 秒，可全队最慢的飞机还在另一个区。独立测试里也出现了类似情况。64 次开局交接中，28 次没有降低当时全队最长预计工时。这些交接仍可能帮到后续任务，要跑到最后一格才知道结果。</p>
+<p>表中的“模型”指 LightGBM 校正工时，“原公式”指调度器自行估时。A 版只在起飞前用模型调边界，起飞后继续用原公式改派。B 版沿用 v2.2 的开局，把模型留到途中调区时用。完整版两处都用。覆盖达到 85% 后，各版沿用原来的收尾规则。</p>
+<p>可以对照 A 版和完整版。两者在 64 组测试中开局完全相同，后来有 59 组的交接记录不同。以加烟、不停机的 U 形图 67003 为例，第 90 秒，5 号机交给 6 号机的任务从 654 格变为 619 格。后续还有多次调整，无法把整局时间差都归到这 35 格上。</p>
+<p>点“查看六组结果”可以看到全部对照。16 张新图各测静态或加烟、即时或停机核实的四种组合，六套策略共飞 384 局。完整版相对 v2.2 快 26 组、慢 29 组、持平 9 组。平均用时差的区间跨过零，目前还无法判断能否稳定提速。</p>
+<p>训练样本来自 64 张图，在三个固定时刻取样。测试中近三成途中交接发生得更晚，此时飞机可能已经多次改派。现有实验没有单独改变样本数量，无法断定多收集样本就能提速。可以先固定样本总量，换入后期交接样本，再固定采样方式，逐步增加训练地图，比较两种改动的效果。</p>
+<p>下一步可沿用 v2.0 的反事实仿真。在同一交接时刻复制全队状态，保持后续烟雾计划和调度规则一致，一组交接，一组维持原分工。用不交接的全图用时减去交接的全图用时，正值表示这次交接让全队提前搜完。最后用新地图检查全图用时、重点等待和返航安全。</p>
+<cite>实验 19，docs/24_v2.5.md 及 exp19_boundary 的 train.json、training.json、runs.json 和 summary.json。开局统计取 edits，途中统计取 shifts，仅计入时间严格晚于 600 秒的记录。64 组条件包括没有开局交接的场景，一组最多有两次开局交接。</cite></aside>
 </section>
 
 <section data-short data-demo="index.html#timing" data-link="全部版本对照">
@@ -1203,8 +1244,16 @@ svg("changes","v1.9 和 v2.5 在 16 张历史地图上的全图用时差",(items
   });
   label(25,373,"地图种子","start");
 });
-const policies={v22:"v2.2 基准",v24:"v2.4 选开局",geometry:"开局调区，用原估时",a:"仅开局用学习估时",b:"仅途中用学习估时",v25:"v2.5 全程用学习估时"};
-$("boundary").innerHTML=D.rows.map(([key,full,wait])=>'<tr><td>'+policies[key]+'</td><td class="'+(key==="geometry"?"good":"")+'">'+full.toFixed(2)+'</td><td class="'+(key==="b"?"good":"")+'">'+wait.toFixed(2)+'</td></tr>').join("");
+const boundaryModes=[
+  ["v22","v2.2","原公式","原公式"],
+  ["a","v2.5-A","模型","原公式"],
+  ["b","v2.5-B","原公式","模型"],
+  ["v25","v2.5 完整版","模型","模型"]
+];
+const fullTimes=new Map(D.rows.map(([key,full])=>[key,full]));
+$("boundary").innerHTML=boundaryModes.map(([key,name,...phases])=>
+  '<tr><td>'+name+'</td>'+phases.map(v=>'<td class="'+(v==="模型"?"accent":"")+'">'+v+'</td>').join("")+
+  '<td>'+fullTimes.get(key).toFixed(2)+'</td></tr>').join("");
 const labels=["逐机分配","全队匹配","派工选路","自适应扫掠","动态接力","按工时分区","双机改派","联合收尾","学习接力","兼顾返航","全图分区","学习选开局","相对收益","工时调区"];
 $("history").innerHTML='<div class="time head"><span>版本与主要改动</span><span>0 至 60 分钟</span><span class="good">前 95%</span><span class="bad">最后 5%</span><span>总用时</span><span>完成数</span></div>'+
  D.times.map(([v,t,f,count],i)=>'<div class="time"><span>'+v+'　'+labels[i]+'</span><div><i style="width:'+t/36+'%"></i><i style="width:'+(f-t)/36+'%"></i></div><span>'+clock(t)+'</span><span>'+clock(f-t)+'</span><span>'+clock(f)+'</span><span class="'+(count===16?'':'bad')+'">'+count+' / 16</span></div>').join("");
@@ -1625,6 +1674,14 @@ function learningLesson(){
     keys.forEach((b,k)=>b.onclick=()=>select(k));
     select(0);
   }
+  $("boundaryAll").onclick=()=>{
+    const names={v22:"v2.2 基准",v24:"v2.4 选择开局",geometry:"规则调区",a:"v2.5-A 仅开局校正",b:"v2.5-B 仅途中校正",v25:"v2.5 完整版"};
+    wrap("六种策略对照",
+      '<div class="allBoundary"><p>16 张新图各测 4 种条件。下表为 64 组平均用时，单位为秒，越短越好。</p>'+
+      table(["策略","全图搜完","重点等待"],D.rows.map(([key,full,wait])=>[names[key],full.toFixed(2),wait.toFixed(2)]))+
+      "<p>规则调区和 A 版都在起飞前尝试移动边界。前者用原公式估时，后者用模型校正估时。B 版保留 v2.2 的初始分区。</p>"+
+      "<p>规则调区的全图均值最短，B 版的重点格平均等待最短。完整版与 v2.2 相比，26 组更快、29 组更慢、9 组持平。</p></div>");
+  };
   const one={
     rcb:"是否递归二分",balanced:"是否工时均衡 Lloyd",pause:"是否停机核实",valid:"有效格数",
     aspect:"地图外接框宽高比",compact:"有效格占外接框比例",boundary:"周长除以格数平方根",

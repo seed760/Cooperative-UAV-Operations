@@ -157,8 +157,16 @@ svg("changes","v1.9 和 v2.5 在 16 张历史地图上的全图用时差",(items
   });
   label(25,373,"地图种子","start");
 });
-const policies={v22:"v2.2 基准",v24:"v2.4 选开局",geometry:"开局调区，用原估时",a:"仅开局用学习估时",b:"仅途中用学习估时",v25:"v2.5 全程用学习估时"};
-$("boundary").innerHTML=D.rows.map(([key,full,wait])=>'<tr><td>'+policies[key]+'</td><td class="'+(key==="geometry"?"good":"")+'">'+full.toFixed(2)+'</td><td class="'+(key==="b"?"good":"")+'">'+wait.toFixed(2)+'</td></tr>').join("");
+const boundaryModes=[
+  ["v22","v2.2","原公式","原公式"],
+  ["a","v2.5-A","模型","原公式"],
+  ["b","v2.5-B","原公式","模型"],
+  ["v25","v2.5 完整版","模型","模型"]
+];
+const fullTimes=new Map(D.rows.map(([key,full])=>[key,full]));
+$("boundary").innerHTML=boundaryModes.map(([key,name,...phases])=>
+  '<tr><td>'+name+'</td>'+phases.map(v=>'<td class="'+(v==="模型"?"accent":"")+'">'+v+'</td>').join("")+
+  '<td>'+fullTimes.get(key).toFixed(2)+'</td></tr>').join("");
 const labels=["逐机分配","全队匹配","派工选路","自适应扫掠","动态接力","按工时分区","双机改派","联合收尾","学习接力","兼顾返航","全图分区","学习选开局","相对收益","工时调区"];
 $("history").innerHTML='<div class="time head"><span>版本与主要改动</span><span>0 至 60 分钟</span><span class="good">前 95%</span><span class="bad">最后 5%</span><span>总用时</span><span>完成数</span></div>'+
  D.times.map(([v,t,f,count],i)=>'<div class="time"><span>'+v+'　'+labels[i]+'</span><div><i style="width:'+t/36+'%"></i><i style="width:'+(f-t)/36+'%"></i></div><span>'+clock(t)+'</span><span>'+clock(f-t)+'</span><span>'+clock(f)+'</span><span class="'+(count===16?'':'bad')+'">'+count+' / 16</span></div>').join("");

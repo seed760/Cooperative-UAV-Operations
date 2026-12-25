@@ -252,6 +252,18 @@ def collect():
     rows = [[k, r["averages"]["full"], r["averages"]["mean"], r["breaches"]]
             for k, r in boundary.items()]
     assert boundary["v25"]["opened"] == 42
+    # 展望页区分场景、开局交接与途中交接，取样时刻单独核对。
+    train = read("exp19_boundary/train")
+    snapshots = [r["t"] for p in train for r in p["rows"]]
+    assert len(snapshots) == 2097 and set(snapshots) == {0, 300, 600}
+    runs = [p["runs"] for p in read("exp19_boundary/runs")["pairs"]]
+    assert len(runs) == 64 and all(r["a"]["owner"] == r["v25"]["owner"] for r in runs)
+    assert all(r["b"]["owner"] == r["v22"]["owner"] for r in runs)
+    assert sum(r["a"]["shifts"] != r["v25"]["shifts"] for r in runs) == 59
+    edits = [e for r in runs for e in r["v25"]["edits"]]
+    shifts = [e for r in runs for e in r["v25"]["shifts"]]
+    assert len(edits) == 64 and sum(e["team_before"] == e["team_after"] for e in edits) == 28
+    assert len(shifts) == 326 and sum(e["t"] > max(snapshots) for e in shifts) == 97
     samples = [c for c in read("exp11_fill/cases")["cases"] if c["source"] == "snapshot"]
     assert len(samples) == 222
     fill = next(c for c in samples if c["seed"] == 2014 and c["uid"] == 8 and c["task"] == 32)
