@@ -517,6 +517,39 @@ button[aria-pressed=true],#next{color:#135b99;font-weight:600}
 @media(max-aspect-ratio:4/5){
  .budgetLesson p{font-size:16px}
 }
+
+/* 末页按研究方向排列，保留实验入口和历史配对图。 */
+.closing .results{margin:0;table-layout:fixed}
+.results :is(th,td){white-space:normal;text-align:left;vertical-align:middle;padding:15px 20px 15px 0;text-wrap:pretty}
+.results tr>:first-child{width:22%}
+.results tr>:nth-child(2){width:41%}
+.results tr>:last-child{padding-right:0;padding-left:16px}
+.results thead th{border-top:0;padding-block:0 10px;font-size:20px;color:var(--sub)}
+.results tbody th{color:#183f64;font-weight:650;font-size:24px}
+.results tbody td{font-size:21px;line-height:1.55}
+.results a{display:block;width:fit-content;margin-top:7px;color:#165b8e;font-size:17px;font-weight:500;text-underline-offset:4px}
+.results a:hover{color:var(--a)}
+.closing .limit{border-top:0;padding:0;font-size:22px}
+.closing footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.closing .content{gap:20px}
+.gainsDetail figcaption{font-size:16px;margin:9px 0}
+@media(max-aspect-ratio:4/5){
+ .closing h2{text-wrap:balance}
+ .closing .results,.closing .results :is(tbody,tr,td,th){display:block;width:100%;border:0;padding:0}
+ .closing .results thead{display:none}
+ .closing .results tbody th{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;font-size:19px}
+ .closing .results tr{padding-block:16px;border-bottom:1px solid var(--line)}
+ .closing .results tr:first-child{padding-top:0}
+ .closing .results td{margin-top:8px;font-size:16px}
+ .closing .results td:last-child::before{content:"下一步　";color:#24659d;font-weight:600}
+ .results a{margin:0;font-size:14px}
+ .closing .limit{font-size:17px}
+ .closing footer{display:block}
+ .closing footer button{display:block;margin-top:8px}
+ .gainsDetail figure{overflow-x:auto}
+ .gainsDetail svg{min-width:590px}
+ .gainsDetail figcaption{font-size:14px}
+}
 </style></head><body>
 <main id="screen" aria-label="课程设计演示文稿">
 
@@ -1072,15 +1105,37 @@ button[aria-pressed=true],#next{color:#135b99;font-weight:600}
 <aside><p>读这张表时先看右边完成数。为了让每一行面对同一批地图，平均时间统一取共同完成的 13 张。v1.2 未完成的三张图是 2002、2007、2014，仍计入完成率分母。如果只选 v1.9 到 v2.5，16 张都能完成，均值也会变。可以演示切换版本范围，v2.2 和 v2.5 从 23 分 10 秒和 23 分 13 秒，变成 25 分 10 秒和 25 分 07 秒。三张地图重新纳入后，排名也变了。</p><p>最明显的变化在 v1.3。重新定义未搜格、把选路和派工放到一起后，平均收尾从 25 分 24 秒降到约 7 分 9 秒。v1.5 和 v1.6 又把最后 5% 缩到约 3 分钟。后面几个版本的总时间挤在一起，再看重点等待和不同地图上的波动更有意义。</p><p>同一列里各段先求均值再独立四舍五入，显示时可能相差一秒。这些历史图在开发中反复看过，适合解释算法演进。评估对新图的适应能力应使用前面各版单列的独立测试。</p><cite>frontend/index.html 的 dataset，种子 2000 至 2015。排除固定 480 米对照，按跨版本交集计算 t95 与 tFull。</cite></aside>
 </section>
 
-<section data-short data-demo="index.html?demo=final#timing" data-link="v1.9 与 v2.5">
-<div class="k">研究结论　 /　 从单区估时到全队收益</div>
-<h2>下一步最值得预测的是交接后全队能省几秒</h2>
-<p class="lead">同一批 16 张图上，v2.5 相比 v1.9 在前 95% 平均省 47.3 秒，收尾多花 25.8 秒，合计省 21.5 秒。</p>
-<div class="content split plotSplit">
-<figure><div id="changes"></div><figcaption>每根柱子代表一张地图，正值表示 v2.5 提前搜完</figcaption></figure>
-<div><h3>11 张更快，5 张更慢</h3><p>种子 2001 快了 112 秒，种子 2014 却慢了 266 秒。平均值会掩盖不同地形下的波动。</p><h3>下一轮怎么验证？</h3><p>保留同一时刻的全队状态，让交接和不交接各跑到最后一格，用全队时间差训练模型，再拿新地图验证。</p></div></div>
-<footer>9 架机，加烟停机，历史种子 2000 至 2015。这里只比较 v1.9 和 v2.5，两版均搜完 16 张图。</footer>
-<aside><p>回到开场的 U 形图。让飞机更快扫完自己手里的地，不一定能让最后一格更早被发现。v1.3 改变路线与派工，v1.5 到 v1.9 把注意力转到队伍里最晚完成的人，v2.2 开始从全图分工和重点优先一起考虑。</p><p>这一页回答的是从 v1.9 到 v2.5 整体变化了多少，包含运筹规则和学习改动。前面的调区独立测试比较的是同场 v2.2 与 v2.5，只改调区相关逻辑。两者对手不同、地图不同，不能用这里的 21.5 秒证明机器学习带来稳定提升。</p><p>可以保留 v1.9 作为滚动分配的基准，v2.2 作为全图分区的基准。下一步借用 v2.0 的单次干预方法，把学习问题移到边界交接。除了全图节省，还要检查重点等待和返航安全。这样才能判断一笔交接到底有没有帮到队伍。</p><cite>首页历史配对数据，按种子计算 v1.9 的 tFull 减去 v2.5 的 tFull。研究设想见 docs/24 末节。</cite></aside>
+<section class="closing" data-short data-demo="index.html?demo=final#timing" data-link="v1.9 与 v2.5">
+<div class="k">课程设计　 /　 项目总结</div>
+<h2>多机协同搜救的研究成果与展望</h2>
+<p class="lead">面对烟雾和临时停机，机队要优先搜索高嫌疑区域，也要尽早搜完最后一格</p>
+<div class="content">
+<table class="results" aria-label="运筹学、单区域路径规划和机器学习的实验成果及研究方向">
+<thead><tr><th scope="col">研究方向</th><th scope="col">已验证的成果</th><th scope="col">下一步研究</th></tr></thead>
+<tbody>
+<tr><th scope="row">运筹学优化<a href="finish.html" target="_blank" rel="noopener">多机接力回放 ↗</a></th>
+<td>v1.9 联合安排多机接力。在 64 组配对测试中，机队比 v1.8 平均早 <b>39.22 秒</b>搜完全图。</td>
+<td>把分区和选路放在一起优化。切分任务时，提前考虑邻机赶来支援要飞多远。</td></tr>
+<tr><th scope="row">v1.7 单区域实验室<a href="fill_lab.html" target="_blank" rel="noopener">五种路线对照 ↗</a></th>
+<td>在 222 个任务中，逐块从五种方法里选路。计入转场估算后，平均里程比原方法缩短 <b>4.81%</b>。</td>
+<td>根据区域形状、烟雾和下一站方向，预测哪种扫掠方法值得先试，再用整局仿真验证。</td></tr>
+<tr><th scope="row">机器学习<a href="learned.html?sample=boundary&amp;seed=67003&amp;pause=0&amp;smoke=1#table" target="_blank" rel="noopener">调区实验对照 ↗</a></th>
+<td>v2.5 用 LightGBM 校正单区工时，平均绝对误差比原公式降低 <b>18.3%</b>。全队尚未稳定提速。</td>
+<td>从同一状态分别模拟交接和不交接，让模型预测一次交接能为全队节省多少时间。</td></tr>
+</tbody></table>
+<p class="limit"><b>共同目标</b>　给定搜索时限和重点区等待上限，最少需要几架无人机才能搜完全图并安全返航？</p>
+</div>
+<footer>运筹学、路径和估时结果分别来自实验 13、11、19。各项指标独立评估，单区估时使用 1,040 条验证样本。<button class="cfMore" id="showGains">查看 16 张历史图的用时差</button></footer>
+<div hidden id="changes"></div>
+<aside>
+<p>回到开场的搜救场景。假设一架飞机停下来核实目标，旁边的飞机该不该过来帮忙？我们可以从三个角度回答。</p>
+<p>先看全队怎么分工。运筹学部分从逐机派工走到全队匹配，按预计工作量分区，最后还能同时安排多架飞机接力。v1.9 比 v1.8 在 16 张新图、每图四种条件下平均早搜完 39.22 秒，50 组更快，9 组持平，5 组更慢。这个差值包含收尾路线复核等改动。下一步可以把接力后的飞行路线也纳入分区计算。</p>
+<p>再看接手以后怎么飞。v1.7 实验室从主线抽取 222 个真实仿真任务，固定起点和下一站，逐块比较五种方法。进场、搜索和预计转场的合计里程平均从 2,046.49 米降到 1,948.07 米。v1.8 和 v1.9 已经采用了其中的选路方法。以后可以用这些记录学习优先尝试哪种路线，同时检查规划开销和全队用时。</p>
+<p>最后看这次交接值不值得。v2.5 把单区工时的平均绝对误差从 64.73 秒降至 52.87 秒。队友的顺路覆盖和最后补漏仍会改变全队结果。在另一批 64 组新条件里，v2.5 比 v2.2 平均多用 5.56 秒。下一步让两条仿真分支从同一时刻出发，用全图搜完的时间差作标签。</p>
+<p>点“查看 16 张历史图的用时差”可回顾 v1.9 和 v2.5 的整体差异。历史对照包含多轮算法改动，不能单独归因给机器学习。</p>
+<p>收尾时可以这样讲。我们已经能让机队在环境变化后重新分工，也能比较每次交接的候选路线。下一步，固定重点区等待要求和返航安全条件，逐步减少出动架数，检验少一架飞机能否仍然按时搜完。谢谢大家！</p>
+<cite>实验 13 的 exp13_finish/runs.json 新图组，实验 11 的 exp11_fill/cases.json 快照组，实验 19 的 exp19_boundary/training.json 与 summary.json。历史对照来自首页 dataset 的种子 2000 至 2015，取 9 架机、加烟且停机核实的场景。</cite>
+</aside>
 </section>
 </main>
 <nav aria-label="演示控制"><button id="contents">目录</button><button id="mode" aria-pressed="false">精讲</button><button id="notes">讲稿 N</button><button id="full">全屏 F</button><span></span><a id="front" href="index.html" target="_blank" rel="noopener">前端首页 ↗</a><a id="demoLink" target="_blank" rel="noopener"></a><span></span><button id="prev" aria-label="上一页">上一页</button><output id="number" aria-live="polite"></output><button id="next" aria-label="下一页">下一页</button></nav>
@@ -1244,6 +1299,14 @@ svg("changes","v1.9 和 v2.5 在 16 张历史地图上的全图用时差",(items
   });
   label(25,373,"地图种子","start");
 });
+$("showGains").onclick=()=>{
+  $("label").textContent="v1.9 与 v2.5 的全图用时差";
+  $("body").innerHTML='<div class="cfDetail gainsDetail"><p>9 架机，加烟并停机核实。两版都搜完了 16 张历史图，v2.5 在 11 张图上更快，5 张更慢，平均提前 <b>21.5 秒</b>。</p>'+
+    '<figure>'+$("changes").innerHTML+'<figcaption>正值表示 v2.5 提前搜完。前 95% 平均省 47.3 秒，最后 5% 多用 25.8 秒。</figcaption></figure>'+
+    '<p>种子 2001 快了 112 秒，种子 2014 慢了 266 秒。两版之间的差异包含运筹规则和机器学习的多次调整。</p></div>';
+  dialog.showModal();
+  dialog.scrollTop=0;
+};
 const boundaryModes=[
   ["v22","v2.2","原公式","原公式"],
   ["a","v2.5-A","模型","原公式"],

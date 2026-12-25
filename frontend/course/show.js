@@ -157,6 +157,14 @@ svg("changes","v1.9 和 v2.5 在 16 张历史地图上的全图用时差",(items
   });
   label(25,373,"地图种子","start");
 });
+$("showGains").onclick=()=>{
+  $("label").textContent="v1.9 与 v2.5 的全图用时差";
+  $("body").innerHTML='<div class="cfDetail gainsDetail"><p>9 架机，加烟并停机核实。两版都搜完了 16 张历史图，v2.5 在 11 张图上更快，5 张更慢，平均提前 <b>21.5 秒</b>。</p>'+
+    '<figure>'+$("changes").innerHTML+'<figcaption>正值表示 v2.5 提前搜完。前 95% 平均省 47.3 秒，最后 5% 多用 25.8 秒。</figcaption></figure>'+
+    '<p>种子 2001 快了 112 秒，种子 2014 慢了 266 秒。两版之间的差异包含运筹规则和机器学习的多次调整。</p></div>';
+  dialog.showModal();
+  dialog.scrollTop=0;
+};
 const boundaryModes=[
   ["v22","v2.2","原公式","原公式"],
   ["a","v2.5-A","模型","原公式"],
