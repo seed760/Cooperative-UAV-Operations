@@ -69,20 +69,29 @@ function learningLesson(){
     $("mlPlan").onchange=update;
     update();
   };
-  toggle("mlSmoke",i=>{
-    const row=flights[i], b=row[1];
+  let seed=63007, smoke=0;
+  function showSmoke(){
+    const {rows,prediction,wait}=flights[seed];
+    const row=rows[smoke], [a,b]=row, name=seed===63007?"星形图":"哑铃图";
+    const diff=n=>n===0?"持平":(n>0?"快 ":"慢 ")+Math.abs(n)+" 秒";
+    const effect=r=>diff(r[0][2]-r[1][2]);
+    $("mlCaseTitle").textContent=name+"上，换案在静态时"+effect(rows[0])+"，加烟后"+effect(rows[1]);
     $("mlBars").innerHTML=row.map(([main,tail,full],j)=>
       '<div class="mlBar"><div><span>v2.'+(2+j)+(j?" 换案":" 原案")+'</span><b>'+val(full)+' 秒</b></div>'+
       '<div class="mlTrack"><span style="width:'+main/17+'%">'+val(main)+'</span>'+
       '<span style="width:'+tail/17+'%">'+tail+'</span></div></div>').join("");
-    $("mlEffect").innerHTML=i?"前段快 150 秒，收尾再快 46 秒，合计<b>快 196 秒</b>。":
-      "前段快 20 秒，收尾多花 24 秒，合计<strong>慢 4 秒</strong>。";
-    $("mlWait").innerHTML=(i?"加烟后":"静态时")+"，v2.3 实测平均等待 "+
-      (b[3]>240?"<strong>"+fmt(b[3])+" 秒</strong>，超过 240 秒预算。":"<b>"+fmt(b[3])+" 秒</b>，在 240 秒预算内。");
+    const tag=a[2]>b[2]?"b":"strong";
+    $("mlEffect").innerHTML="前段"+diff(a[0]-b[0])+"，收尾"+diff(a[1]-b[1])+
+      "，合计<"+tag+">"+effect(row)+"</"+tag+">。";
+    $("mlPrediction").textContent="模型预计换案能让全图快 "+fmt(prediction)+" 秒，重点格平均等待 "+fmt(wait)+" 秒。";
+    $("mlWait").textContent=(smoke?"加烟后":"静态时")+"，重点格实际平均等待从 v2.2 的 "+fmt(a[3])+
+      " 秒变为 v2.3 的 "+fmt(b[3])+" 秒。";
     const page=$("mlSmoke").closest("section");
-    page.dataset.demo=page.dataset.demo.replace(/smoke=[01]/,"smoke="+i);
+    page.dataset.demo=page.dataset.demo.replace(/seed=\d+/,"seed="+seed).replace(/smoke=[01]/,"smoke="+smoke);
     if(page===pages[current])$("demoLink").href=page.dataset.demo;
-  });
+  }
+  toggle("mlMapChoice",i=>{seed=i?63005:63007;showSmoke()});
+  toggle("mlSmoke",i=>{smoke=i;showSmoke()});
   const steps=["至少省 5 秒","加上 240 秒预算","限制额外等待及代价","再扣除模型分歧"];
   $("mlSteps").innerHTML=stages.map((r,i)=>
     '<div><span>'+steps[i]+'</span><div><i style="width:'+100*r.changes/64+

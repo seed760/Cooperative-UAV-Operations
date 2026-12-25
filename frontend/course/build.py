@@ -75,20 +75,35 @@ def learning_examples(demo):
     assert web["valid"] == demo["valid"] and web["n"] == demo["n"]
     for k in ("history", "study", "boundary"):
         assert len(web[k]) == 64 and len({p["seed"] for p in web[k]}) == 16
-    pair = sorted((p for p in web["history"] if p["seed"] == 63005 and not p["pause"]),
-                  key=lambda p: p["smoke"])
-    static, smoke = pair
-    assert not static["smoke"] and smoke["smoke"] and static["chosen"] == smoke["chosen"] == 4
-    for a, b in zip(static["options"], smoke["options"], strict=True):
-        assert a["option"] == b["option"] and a["pred"] == b["pred"]
-    old, new = (static["options"][i] for i in (0, 4))
-    assert [(r["option"]["hot"], r["option"]["proposal"]) for r in (old, new)] == [(2, 240), (1, 300)]
-    assert round(old["pred"]["full"] - new["pred"]["full"], 1) == 31.2
-    assert round(new["pred"]["mean"], 1) == 229.5
-    flights = [[[r["t95"], r["tail"], r["full"], r["mean"]]
-                for r in (p["runs"]["v22"], p["runs"]["v23"])] for p in pair]
-    assert [[r[2] for r in row] for row in flights] == [[1500, 1504], [1638, 1442]]
-    assert all(a + b == total for row in flights for a, b, total, _ in row)
+    # 按同图、同核实方式配成静态与加烟两局，核对模型在起飞时的决策。
+    flights = {}
+    pairs = {(p["seed"], p["pause"]): {} for p in web["history"]}
+    for p in web["history"]:
+        pairs[p["seed"], p["pause"]][p["smoke"]] = p
+    assert len(pairs) == 32
+    outcomes = []
+    for (seed, pause), pair in pairs.items():
+        static, smoke = pair[False], pair[True]
+        assert static["chosen"] == smoke["chosen"]
+        for a, b in zip(static["options"], smoke["options"], strict=True):
+            assert a["option"] == b["option"] and a["pred"] == b["pred"]
+        if not static["chosen"]:
+            continue
+        rows = [[[r["t95"], r["tail"], r["full"], r["mean"]]
+                 for r in (p["runs"]["v22"], p["runs"]["v23"])] for p in (static, smoke)]
+        assert all(a + b == total for row in rows for a, b, total, _ in row)
+        outcomes.append([r[0][2] - r[1][2] for r in rows])
+        if pause or seed not in (63005, 63007):
+            continue
+        old, new = (static["options"][i] for i in (0, static["chosen"]))
+        assert all(o["option"]["name"] == "balanced" for o in (old, new))
+        assert [(o["option"]["hot"], o["option"]["proposal"]) for o in (old, new)] == [(2, 240), (1, 300)]
+        flights[seed] = dict(rows=rows, prediction=old["pred"]["full"] - new["pred"]["full"],
+                             wait=new["pred"]["mean"], choice=static["chosen"])
+    assert len(outcomes) == 17
+    assert sum(a > 0 > b for a, b in outcomes) == 2 and sum(a < 0 < b for a, b in outcomes) == 7
+    for seed, expected in [(63007, [[1150, 1134], [1218, 1252]]), (63005, [[1500, 1504], [1638, 1442]])]:
+        assert [[r[2] for r in row] for row in flights[seed]["rows"]] == expected
     study = read("exp17_opening/summary")["all"]
     a, b = (study["values"][v] for v in ("v22", "v23"))
     assert (study["changed"], a["breaches"], b["breaches"]) == (34, 10, 20)

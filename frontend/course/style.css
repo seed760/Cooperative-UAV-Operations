@@ -476,3 +476,14 @@ button[aria-pressed=true],#next{color:#135b99;font-weight:600}
  #body .mlData .mlSelect select{width:100%;min-width:0}
  .mlMap #mlChange{min-height:auto}
 }
+
+.budgetLesson p{font-size:21px;line-height:1.55}
+.budgetLesson h3{margin-bottom:8px}
+#mlMapChoice{margin:0 0 10px}
+#mlSmoke{margin-bottom:0}
+#mlSmoke+.mlLegend{margin:15px 0 12px}
+#mlBars .mlBar+.mlBar{margin-top:14px}
+#mlBars+#mlEffect{margin-top:16px;padding-top:10px}
+@media(max-aspect-ratio:4/5){
+ .budgetLesson p{font-size:16px}
+}
