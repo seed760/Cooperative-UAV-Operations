@@ -118,9 +118,9 @@ $("version").onchange=()=>{
 };
 document.querySelectorAll("[data-case]").forEach(b=>b.addEventListener("click",()=>inspect(+b.dataset.case)));
 const shortLabels=["静不停","静停","烟不停","烟停"];
-function renderMatrix(){
+function renderMatrix(preferred){
   const keys=Object.keys(data[$("sample").value][0].runs);
-  const prev=$("compare").value;
+  const prev=typeof preferred==="string"?preferred:$("compare").value;
   $("compare").replaceChildren(...keys.filter(k=>k!=="v22").reverse().map(k=>new Option(runName(k),k)));
   $("compare").value=keys.includes(prev)?prev:"v25";
   const sample=data[$("sample").value], k=$("compare").value;
@@ -167,5 +167,26 @@ $("sample").onchange=renderMatrix;
 $("compare").onchange=renderMatrix;
 renderMatrix();
 changeScene(1);
-// 首页直达新批次的第一个加烟停机场景。顶部回放仍为 U 形演示。
-inspect(location.hash==="#pareto" ? allCases.indexOf(data.boundary[3]) : 1);
+// 课件用种子和实验条件定位单局，普通入口仍然使用原来的默认演示。
+function openStudyLink(){
+  const q=new URLSearchParams(location.search);
+  const group=q.get("sample");
+  const row=["history","study","boundary"].includes(group) &&
+    data[group].find(p=>p.seed===Number(q.get("seed")) &&
+      Number(p.smoke)===Number(q.get("smoke")) && Number(p.pause)===Number(q.get("pause")));
+  if(row){
+    const version=group==="boundary"?"v25":q.get("version")==="v23"?"v23":"v24";
+    if(version!=="v25")$("version").value=version;
+    $("sample").value=group;
+    renderMatrix(version);
+    inspect(allCases.indexOf(row));
+    const label=version.slice(0,2)+"."+version.slice(2);
+    const active=Array.from($("pfVersions").querySelectorAll("button"))
+      .find(b=>b.textContent.trim().startsWith(label));
+    if(active)active.click();
+    return;
+  }
+  inspect(location.hash==="#pareto" ? allCases.indexOf(data.boundary[3]) : 1);
+  if(q.get("pair")==="1")$("pairOnly").click();
+}
+openStudyLink();

@@ -57,6 +57,81 @@ def relay_example():
     return dict(base=base, examples=examples)
 
 
+def learning_examples(demo):
+    """课件中用于演算的训练、验证与新图测试记录。"""
+    sys.path.insert(0, str(EXPS.parent / "src"))
+    from uavswarm.work_model import load_model
+
+    training = read("exp17_opening/train")
+    assert len(training) == 64 and sum(len(p["rows"]) for p in training) == 405
+    sample, = (p for p in training if p["seed"] == 61000)
+    plans = sample["rows"]
+    assert len(plans) == 7 and all(len(p["x"]) == 81 for p in plans)
+    assert [r["option"]["name"] for r in plans[:3]] == ["rcb", "balanced", "lloyd"]
+    assert round(plans[0]["x"]["slow_help"], 1) == -140.8
+    assert [p["y"]["full"] for p in plans[:2]] == [1140, 1022]
+
+    web = embedded("learned.html", "data")
+    assert web["valid"] == demo["valid"] and web["n"] == demo["n"]
+    for k in ("history", "study", "boundary"):
+        assert len(web[k]) == 64 and len({p["seed"] for p in web[k]}) == 16
+    pair = sorted((p for p in web["history"] if p["seed"] == 63005 and not p["pause"]),
+                  key=lambda p: p["smoke"])
+    static, smoke = pair
+    assert not static["smoke"] and smoke["smoke"] and static["chosen"] == smoke["chosen"] == 4
+    for a, b in zip(static["options"], smoke["options"], strict=True):
+        assert a["option"] == b["option"] and a["pred"] == b["pred"]
+    old, new = (static["options"][i] for i in (0, 4))
+    assert [(r["option"]["hot"], r["option"]["proposal"]) for r in (old, new)] == [(2, 240), (1, 300)]
+    assert round(old["pred"]["full"] - new["pred"]["full"], 1) == 31.2
+    assert round(new["pred"]["mean"], 1) == 229.5
+    flights = [[[r["t95"], r["tail"], r["full"], r["mean"]]
+                for r in (p["runs"]["v22"], p["runs"]["v23"])] for p in pair]
+    assert [[r[2] for r in row] for row in flights] == [[1500, 1504], [1638, 1442]]
+    assert all(a + b == total for row in flights for a, b, total, _ in row)
+    study = read("exp17_opening/summary")["all"]
+    a, b = (study["values"][v] for v in ("v22", "v23"))
+    assert (study["changed"], a["breaches"], b["breaches"]) == (34, 10, 20)
+    assert (round(a["full"] - b["full"], 2), round(b["mean"] - a["mean"], 2)) == (3.84, 8.73)
+
+    test = read("exp18_switch/summary")["all"]
+    assert test["gates"] == dict(small_gain=202, budget=134, wait=16)
+    assert (test["candidates"], test["opportunities"], test["changed"]) == (416, 24, 0)
+    assert [r["changes"] for r in test["ablation"]] == [62, 12, 6, 0]
+    assert read("exp18_switch/training")["columns"] == 172
+    missed, = (p for p in web["study"] if p["seed"] == 66000 and p["pause"] and not p["smoke"])
+    assert missed["switch"]["chosen"] == 0
+    assert [(o["actual"]["full"], round(o["actual"]["mean"], 1))
+            for o in missed["options"][:2]] == [(1246, 231.8), (1200, 211.3)]
+    score = missed["switch"]["scores"][1]
+    assert score["gate"] == "small_gain" and round(score["gain"] - score["gain_sd"], 1) == -6.8
+
+    model = load_model()
+    valid = read("exp19_boundary/valid")
+    assert len(valid) == 32 and sum(len(p["rows"]) for p in valid) == 1040
+    example, = (p for p in valid if p["seed"] == 62000)
+    estimates = []
+    for uid in (0, 4):
+        r = next(row for row in example["rows"] if row["t"] == 0 and row["uid"] == uid)
+        assert len(r["x"]) == 24
+        estimates.append(dict(uid=uid, x=r["x"], actual=r["y"], adjusted=model.predict(r["x"])))
+    assert [round(row["adjusted"], 1) for row in estimates] == [883.3, 987.6]
+    assert [round(e, 2) for e in read("exp19_boundary/training")["valid"]["mae"]] == [64.73, 52.87]
+    v25 = read("exp19_boundary/summary")["versions"]["v25"]
+    assert v25["opened"] == 42 and round(v25["delta"]["full"], 2) == 5.56
+    scene, = (p for p in web["cases"] if p["seed"] == 2003 and p["smoke"] and p["pause"])
+    before, after = (scene["runs"][v] for v in ("v22", "v25"))
+    edit, = after["edits"]
+    owner = before["owner"]
+    moved = [i for i, (v, w) in enumerate(zip(owner, after["owner"], strict=True)) if v != w]
+    assert len(owner) == len(demo["valid"]) and len(moved) == edit["moved"] == 83
+    assert edit["ids"] == [8, 0] and all(owner[i] == 8 and after["owner"][i] == 0 for i in moved)
+    assert edit["team_before"] == edit["team_after"] and round(edit["team_after"], 1) == 1406.5
+    assert (before["full"], after["full"]) == (1506, 1570)
+    return dict(plans=plans, flights=flights, stages=test["ablation"], estimates=estimates,
+                patch=dict(owner=owner, moved=moved, edit=edit))
+
+
 def collect():
     main = embedded("index.html", "dataset")
     group = [p for p in main["pairs"] if p["fleet"] == 9 and p["smoke"] and p["pause"]]
@@ -171,7 +246,8 @@ def collect():
     best = mean(min(r["total"] for r in c["runs"].values()) for c in samples)
     assert round((1 - best / baseline) * 100, 2) == 4.81
     return dict(a2=partition(), changes=changes, times=times, gains=gains, u=demo,
-                points=points, rows=rows, fill=fill, relayExample=relay_example())
+                points=points, rows=rows, fill=fill, relayExample=relay_example(),
+                ml=learning_examples(demo))
 
 
 def partition():
@@ -242,7 +318,7 @@ if __name__ == "__main__":
     archive()
     data = json.dumps(collect(), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     html = (HERE / "deck.html").read_text(encoding="utf8")
-    for key in ("style.css", "show.js", "lesson.js"):
+    for key in ("style.css", "show.js", "lesson.js", "learning.js"):
         html = html.replace("{{" + key + "}}", (HERE / key).read_text(encoding="utf8"))
     html = html.replace("{{data}}", data.replace("<", r"\u003c"))
     assert "{{" not in html
