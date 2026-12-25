@@ -22,6 +22,41 @@ def embedded(file, key):
     return json.loads(re.search(rf'<script [^>]*id="{key}"[^>]*>(.*?)</script>', page, re.S)[1])
 
 
+def relay_example():
+    """使用同一决策的两条真实分支，核对输入与整局标签。"""
+    original = read("exp14_learning/train")
+    extended = read("exp15_return/train")
+    assert sum(len(p["rows"]) for p in original) == 840
+    scenario, = (p for p in original if p["seed"] == 51000 and not p["smoke"] and not p["pause"])
+    # 同一场景的备选按决策秒数和动作对齐。
+    source = extended[original.index(scenario)]
+    assert source["digest"] == scenario["digest"]
+    extra = {r["action"]: r["home"] for r in source["rows"] if r["t"] == 944}
+    base = scenario["base"]["full"]
+    assert base == 1146
+    examples = {}
+    for row in scenario["rows"]:
+        if row["t"] != 944:
+            continue
+        action, inputs = row["action"], row["x"]
+        home = extra[action]
+        assert len(inputs) == 43 and len(home) == 20 and not inputs.keys() & home.keys()
+        examples[action] = dict(x=inputs, home=home, end=row["result"]["full"])
+    assert {k: v["end"] for k, v in examples.items()} == {"hold": 1162, "alternate": 1144}
+    test = read("exp14_learning/test")
+    flight, = (p for p in test["pairs"] if p["seed"] == 53000 and p["pause"] and not p["smoke"])
+    assert [d["t"] for d in flight["decisions"] if d["choice"] != "base"] == [1312]
+    assert [(flight["runs"][v]["full"], flight["runs"][v]["home"])
+            for v in ("v19", "v20")] == [(1548, 1778), (1526, 1790)]
+    assert (test["summary"]["overrides"], test["summary"]["ties"]) == (10, 62)
+    records = [p["runs"] for p in read("exp15_return/test")["pairs"]]
+    saved = [r["v19"]["full"] - r["v21"]["full"] for r in records]
+    assert len(saved) == 128 and sum(t > 0 for t in saved) == 26 and saved.count(0) == 71
+    assert sum(r["v21"]["rounds"] for r in records) == 400
+    assert sum(len(r["v21"]["changes"]) for r in records) == 97
+    return dict(base=base, examples=examples)
+
+
 def collect():
     main = embedded("index.html", "dataset")
     group = [p for p in main["pairs"] if p["fleet"] == 9 and p["smoke"] and p["pause"]]
@@ -136,7 +171,7 @@ def collect():
     best = mean(min(r["total"] for r in c["runs"].values()) for c in samples)
     assert round((1 - best / baseline) * 100, 2) == 4.81
     return dict(a2=partition(), changes=changes, times=times, gains=gains, u=demo,
-                points=points, rows=rows, fill=fill)
+                points=points, rows=rows, fill=fill, relayExample=relay_example())
 
 
 def partition():

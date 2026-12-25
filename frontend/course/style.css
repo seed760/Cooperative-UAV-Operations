@@ -318,3 +318,85 @@ button[aria-pressed=true],#next{color:#135b99;font-weight:600}
 @media print{
   .choices{display:none}
 }
+
+.cfLayout{display:grid;grid-template-columns:1fr 1.13fr;align-items:center;gap:48px}
+.cfLayout>*{min-width:0}
+.cfTree{text-align:center;--link:#6688a4;--span:19px;line-height:1.4}
+.cfNode{position:relative;width:fit-content;min-width:246px;max-width:100%;margin:auto;padding:3px 15px;border:1px solid #abc6db;background:#f4f8fc;border-radius:5px;color:#173f65;font-size:19px}
+.cfNode+.cfNode{margin-top:var(--span)}
+.cfNode+.cfNode::before,.cfNode+.cfNode::after,.cfPair>div::before,.cfTarget::after{content:"";position:absolute;display:block;left:50%;transform:translateX(-50%)}
+.cfNode+.cfNode::before{bottom:100%;height:var(--span);border-left:2px solid var(--link)}
+.cfNode+.cfNode::after,.cfPair>div::before,.cfTarget::after{bottom:100%;border:6px solid transparent;border-bottom:0;border-top:8px solid var(--link);z-index:1}
+.cfPair{display:grid;grid-template-columns:1fr 1fr;gap:4%;position:relative;margin:28px 0 26px}
+.cfPair::before,.cfPair::after{position:absolute;left:24%;width:52%;height:15px;content:"";border:solid var(--link);border-width:2px 2px 0;top:-16px;border-radius:6px 6px 0 0;box-sizing:border-box}
+.cfPair::after{top:auto;bottom:-15px;transform:rotate(180deg)}
+.cfPair>div{position:relative}
+.cfPair>div>.cfNode{min-width:0;width:100%;padding-inline:3px;background:#eaf4fd;border-color:#92b7d4}
+.cfPair>div+div>.cfNode{background:#eaf8f5;border-color:#89c4bb;color:#06685f}
+.cfPair>div:first-child b{color:#17598d}
+.cfTree>.cfNode:nth-child(3) span::after,.cfTarget::before{content:"";position:absolute;left:50%;transform:translateX(-50%);height:16px;border-left:2px solid var(--link)}
+.cfTree>.cfNode:nth-child(3) span::after{top:100%}
+.cfTarget::before{bottom:100%}
+.cfNode b{display:block;font-size:20px;font-weight:600}
+.cfTarget{min-width:310px}
+.cfTree .choices{margin-top:10px}
+.cfTarget b.bad{color:var(--b)}
+.cfTree button{font-size:17px;padding:5px 13px}
+.cfHeading{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.cfHeading h3,.cfExample h3{margin:0;font-size:25px}
+.cfMore{color:#165b8e;font-size:17px;font-weight:600;text-underline-offset:4px;text-decoration:underline;padding:5px 3px}
+.cfInputs .cfCount{margin:7px 0 16px;color:var(--a);font-size:20px}
+.cfList{display:grid;grid-template-columns:max-content 1fr;gap:0 24px;font-size:20px;margin:0}
+.cfList dt,.cfList dd{margin:0;padding:6px 0;border-top:1px solid var(--line)}
+.cfList dt{font-weight:600;color:#17568e}
+.cfRule{margin-top:10px;padding-top:12px;border-top:1px solid #94b9d1}
+.cfRule p,.cfExample p{font-size:20px;line-height:1.55}
+.cfRule p+p{margin-top:7px}
+.cfLimit{font-size:19px;padding-top:10px}
+.cfReturn{gap:55px}
+.cfReturn .labSteps li:not(:last-child){padding-bottom:16px}
+.cfReturn .labSteps h3{font-size:21px}
+.cfReturn .labSteps p{font-size:19px}
+.cfExample .cfLegend{display:flex;gap:23px;margin:14px 0 23px;color:var(--sub);font-size:17px}
+.cfLegend span::before{display:inline-block;width:13px;height:13px;margin-right:7px;content:"";background:#205f93}
+.cfLegend span+span::before{background:#b7551e}
+.cfFlight{margin:18px 0;color:#244966;font-size:19px}
+.cfFlight>div{display:flex;justify-content:space-between}
+.cfFlight>div+div{margin-top:5px;background:#f1f5f8;height:39px;line-height:39px;color:#fff;font-weight:600}
+.cfFlight:first-child>div+div{padding-right:calc(100% * 12 / 478)}
+.cfFlight>div+div span{background:#205f93}
+.cfFlight>div+div span+span{background:#b7551e}
+.cfTimeline figcaption{font-size:20px;text-align:left}
+.cfInsight{border-top:1px solid var(--line);padding-top:14px;margin-top:15px}
+#body .cfDetail h4{color:#17568e;font-size:19px;margin:18px 0 5px}
+#body .cfDetail p{font-size:17px}
+#body .cfDetail table{margin:5px 0 12px}
+#body .cfDetail :is(th,td){padding:6px 4px;font-size:17px;white-space:normal}
+@media(max-aspect-ratio:4/5){
+  .cfLayout{grid-template-columns:minmax(0,1fr);gap:25px;margin-bottom:22px}
+  .cfTree{--span:18px}
+  .cfTree .cfNode{font-size:15px;min-width:min(195px,100%)}
+  .cfPair>div>.cfNode{min-width:0}
+  .cfPair>div>.cfNode:nth-child(2){text-wrap:balance;font-size:14px}
+  .cfNode b{font-size:16px}
+  .cfTarget{width:100%}
+  .cfTree button,.cfMore{font-size:14px}
+  .cfHeading{flex-wrap:wrap}
+  .cfHeading h3,.cfExample h3{font-size:19px}
+  .cfInputs .cfCount,.cfLayout p,.cfList,.cfLimit,.cfTimeline figcaption,.cfReturn .labSteps p{font-size:16px}
+  .cfReturn .labSteps h3{font-size:17px}
+  .cfList{column-gap:12px}
+  .cfExample .cfLegend{font-size:14px;flex-wrap:wrap;gap:8px 15px}
+  .cfFlight{font-size:14px}
+  #body .cfDetail :is(th,td){font-size:13px;padding:5px 2px}
+  #body .cfDetail p{font-size:15px}
+}
+@media(max-width:420px){
+  #body .cfDetail table:has(th:nth-child(4)) tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #body .cfDetail table:has(th:nth-child(4)) :is(thead,tbody){display:block}
+  #body .cfDetail table:has(th:nth-child(4)){display:block}
+  #body .cfDetail table:has(th:nth-child(4)) :is(th,td):first-child{grid-column:1/-1;border-bottom:0;padding-top:8px;color:#17568e}
+  #body .cfDetail table:has(th:nth-child(4)) :is(th,td):not(:first-child){text-align:center;font-size:14px}
+  #body .cfDetail table:has(th:nth-child(4)) th:first-child{display:none}
+}
+@media print{.cfMore{display:none}}

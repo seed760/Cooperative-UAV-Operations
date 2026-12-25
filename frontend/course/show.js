@@ -239,3 +239,65 @@ window.addEventListener("keydown",e=>{
   e.preventDefault();
 });
 fit();show(Number(location.hash.slice(1))-1);
+
+// 展开同一个决策点的原始特征，差值均为备选减原案。
+function relayLesson() {
+  const {base, examples} = D.relayExample;
+  const state = {
+    coverage:"全图覆盖率", fleet:"机队架数", active:"参与工时比较的机数", waiting:"等待接力的机数",
+    verify:"是否开启停机核实", longest:"最慢机剩余工时（秒）", lead:"最慢与次慢工时差（秒）",
+    third:"第三慢的剩余工时（秒）", left:"全图待搜格数"
+  };
+  const plan = {
+    count:"接力笔数", slow:"最慢机剩余工时（秒）", second:"次慢机剩余工时（秒）",
+    total:"全队剩余工时之和（秒）", gap:"最慢与次慢工时差（秒）", moved:"交接格数",
+    transit:"帮手进场时间（秒）", split_gap:"拆分后双方工时差（秒）", paused:"暂停搜索的原机数",
+    pause_cost:"交接格预计核实耗时（秒）", smoke:"交接区平均烟雾强度", radius:"交接格到区域质心的平均距离（米）",
+    helper_eta:"帮手预计工时（秒）", route_points:"双方航点数", exit_gap:"双方预计出口间距（米）",
+    owner_gain:"原机预计节省工时（秒）", extra_work:"接力增加的总工时（秒）"
+  };
+  const home = {
+    home:"全员落地还需时间（秒）", home_gap:"最后两架落地时间差（秒）",
+    home_leg:"最晚落地机的回程（秒）", home_total:"全队回程时间之和（秒）",
+    home_finish:"最晚落地机的剩余工时（秒）", home_tail:"搜完至全员落地的间隔（秒）",
+    search_leg:"最后搜完的飞机的回程（秒）", home_changed:"最晚落地机是否参与接力",
+    changed_home:"参与接力的飞机全部落地还需时间（秒）", changed_leg:"参与接力的飞机回程时间之和（秒）"
+  };
+  let selected;
+  const fmt = n => n.toLocaleString("zh-CN",{maximumFractionDigits:3});
+  const signed = n => (n>0?"+":"")+fmt(n);
+  function select(action) {
+    selected = action;
+    const end = examples[action].end;
+    $("cfEnd").textContent = "第 "+fmt(end)+" 秒";
+    $("cfGain").textContent = fmt(base)+" − "+fmt(end)+" = "+signed(base-end)+" 秒";
+    $("cfGain").classList.toggle("bad", end>base);
+    for(const b of $("cfChoices").children) b.setAttribute("aria-pressed", b.dataset.branch===action);
+  }
+  function table(title, fields, row, paired) {
+    const cells = Object.entries(fields).map(([key,name])=>{
+      if(!paired) return "<tr><td>"+name+"</td><td>"+fmt(row[key])+"</td></tr>";
+      const x=row["base_"+key], delta=row["delta_"+key];
+      return "<tr><td>"+name+"</td><td>"+fmt(x)+"</td><td>"+fmt(x+delta)+"</td><td>"+signed(delta)+"</td></tr>";
+    }).join("");
+    return "<h4>"+title+"</h4><table><thead><tr><th>指标</th>"+
+      (paired?"<th>原案</th><th>备选</th><th>差值</th>":"<th>现场值</th>")+
+      "</tr></thead><tbody>"+cells+"</tbody></table>";
+  }
+  function inspect(returning) {
+    const sample=examples[selected], action=selected==="alternate"?"换一笔接力":"本轮不接力";
+    $("label").textContent=returning?"v2.1　新增的 20 个特征":"v2.0　43 个特征";
+    $("body").innerHTML='<div class="cfDetail"><p>训练地图 51000，第 944 秒，备选为“'+action+'”。'+
+      '模型读取原案和差值（备选减原案）。表中另列备选值，方便核算。各列独立取整或保留至多三位小数。</p>'+
+      (returning?table("10 项返航估计，每项提供两个输入",home,sample.home,true)+
+        "<p>所有时间均从当前时刻起算。是否参与用 1 和 0 表示。没有接力时，参与接力的机组统计记为 0。回到上一页可切换备选。</p>":
+        table("9 项现场状态",state,sample.x,false)+table("17 项方案指标，每项提供两个输入",plan,sample.x,true)+
+        "<p>本轮不接力时，没有交接格或帮手，相应的接力指标记为 0。现场状态仍按实际数值记录。</p>")+"</div>";
+    dialog.showModal();
+    dialog.scrollTop=0;
+  }
+  for(const b of $("cfChoices").children) b.onclick=()=>select(b.dataset.branch);
+  document.querySelectorAll("[data-inspect]").forEach(b=>b.onclick=()=>inspect(b.dataset.inspect==="home"));
+  select("alternate");
+}
+relayLesson();

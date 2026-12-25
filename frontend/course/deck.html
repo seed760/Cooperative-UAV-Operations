@@ -312,16 +312,83 @@
 <cite>实验 13 的 runs.json 和 cross2004_v19.json、实验 12 的 cross2004_v18.json。接力选择见 finish.py 的 select_batch，复核规则见 docs/17。新图为种子 42000 至 42015，每图测试 9 架机的四种烟雾与停机组合。</cite></aside>
 </section>
 
-<section data-demo="index.html?demo=learn#timing" data-link="学习调度对照">
-<div class="k">v2.0 与 v2.1　 /　 学习接力收益</div>
+<section class="lesson" data-short data-demo="index.html?demo=learn#timing" data-link="学习调度对照">
+<div class="k">v2.0　 /　 反事实仿真</div>
 <h2>用两条仿真分支，学习一次接力的全队收益</h2>
-<p class="lead">从同一份仿真快照跑出不同结局。模型用当时能看到的信息，预测换一次决定的收益。</p>
-<div class="content"><ol class="flow"><li>截取接力时刻<small>v1.9 准备提交一笔接力</small></li><li>试飞备选方案<small>只换这次，余下按原规则飞</small></li><li>计算训练标签<small>原案用时减去备选用时</small></li><li>按地图分组测试<small>换新地图，从起飞跑到落地</small></li></ol>
-<div class="split baseline"><div><h3>v2.0 学习搜完收益</h3><p>7 个提升树模型给接力打分。64 组新条件里，只有 2 组改变了搜完时间。相比 v1.9，平均早搜完 <b>0.38 秒</b>，却晚返航 0.84 秒。</p></div>
-<div><h3>v2.1 增加返航收益</h3><p>模型分别预测搜索和返航。另测 128 组，400 次机会中改判 97 次。相比 v1.9，搜完时间 26 胜、71 平、31 负。</p></div></div>
-<p class="accent">模型只能修改已有接力候选。想改变更大范围的分工，就要把决策提前到起飞前。</p></div>
-<footer>实验 14、15 分别使用不同的测试地图。两组结果都与同场的 v1.9 比较，不能直接相减。</footer>
-<aside><p>例如哑铃图 2005，第 1,404 秒，v1.9 选双笔，最终 1,614 秒搜完。若这次只做一笔，最终 1,612 秒搜完，训练标签就是正 2 秒。如果不接力，最终 1,642 秒，标签就是负 28 秒。这一例只用于说明和回归检查。</p><p>v2.0 的 43 个输入描述剩余任务、前两名负载差、烟雾、转场距离等。模型用预测均值减去成员之间的标准差，分歧越大越不愿意改。原本没有发起接力时，模型没有入口。上线允许多次改判，必须从头测试。</p><p>v2.1 单独预测返航收益，加入返航距离等信息。实验 15 中对 v1.9 平均晚搜完约 0.10 秒，按地图重采样得到的节省区间跨过零。两版都留下了能改变结果的个案，整体还没有稳定优势。</p><cite>docs/18、19。实验 14、15 的 test.json。v2.0 平均节省 0.375 秒，返航节省为负 0.84375 秒。</cite></aside>
+<p class="lead">在同一时刻只换一次决定。两支机队随后都按 v1.9 自主调度，直到最后一格搜完。</p>
+<div class="content cfLayout">
+<div class="cfTree" role="group" aria-label="反事实仿真流程。选择备选方案，比较同一场景下的搜完时刻。">
+<div class="cfNode">运行 v1.9 调度器</div>
+<div class="cfNode">遇到一次接力决策</div>
+<div class="cfNode"><span>完整复制当前仿真状态</span></div>
+<div class="cfPair">
+<div><div class="cfNode">执行原方案</div><div class="cfNode">自主调度至全图搜完<b>第 1,146 秒</b></div></div>
+<div><div class="cfNode">执行备选方案</div><div class="cfNode">自主调度至全图搜完<b id="cfEnd"></b></div></div>
+</div>
+<div class="cfNode cfTarget" aria-live="polite">计算时间差，生成训练标签<b id="cfGain"></b></div>
+<div class="choices" id="cfChoices" aria-label="切换第 944 秒的备选方案">
+<button data-branch="alternate" aria-pressed="true">换一笔接力</button><button data-branch="hold" aria-pressed="false">本轮不接力</button>
+</div>
+</div>
+<div class="cfInputs">
+<div class="cfHeading"><h3>决策时能看到的 43 个特征</h3><button class="cfMore" data-inspect="search">查看明细 ↗</button></div>
+<p class="cfCount">9 项现场状态 + 17 项原方案指标 + 17 项差值</p>
+<dl class="cfList">
+<dt>机群负载</dt><dd>待搜格数、最慢与次慢飞机的工时差</dd>
+<dt>空间关系</dt><dd>进场用时、交接格分布、预计出口间距</dd>
+<dt>环境信息</dt><dd>交接区烟雾强度、预计停机核实耗时</dd>
+<dt>方案差异</dt><dd>交接格数变化、原机预计节省的工时</dd>
+</dl>
+<div class="cfRule">
+<p>用 <b>840 条样本</b>训练 7 个梯度提升树模型。每个模型抽取不同的训练地图子集。</p>
+<p><b>评分 = 预测收益均值 − 模型间标准差</b></p>
+<p>模型分歧越大，评分越低。最高分超过 0 秒才换方案。</p>
+</div>
+</div>
+</div>
+<p class="limit cfLimit"><strong>局限</strong>　只有 v1.9 准备接力时，模型才能改判。64 组新场景里，10 组改了决定，仅 2 组改变了搜完时间。</p>
+<footer>实验 14。左图取训练地图 51000 第 944 秒。独立测试中，v2.0 比 v1.9 平均早搜完 0.38 秒，全员落地晚了 0.84 秒。</footer>
+<aside><p>上一个版本按预计工时挑选接力方案。两架机现在轻松了，其他队友以后会不会更忙？我们让仿真器从同一时刻跑出两个结局，直接观察这次选择对全队的影响。复制状态时保留位置、任务、已搜格、烟雾计划和随机数状态。两个分支只在这一轮作不同选择。</p>
+<p>看左图。这是训练地图 51000 第 944 秒，9 架机、静态烟雾、不停机。原案第 1,146 秒搜完，改用另一笔接力后第 1,144 秒搜完，标签为 +2 秒。点“本轮不接力”，空闲机返航，搜完时刻推迟到第 1,162 秒，标签变为 −16 秒。同一个决策点可以生成两条样本。</p>
+<p>点“查看明细”。先选“换一笔接力”，两案都交接 264 格，进场时间却从约 79.3 秒变成 62.9 秒。差值用备选减原案，得到 −16.5 秒。训练标签用原案搜完时刻减备选，正数表示节省。帮手少赶了 16.5 秒路，全队实际只快了 2 秒。输入来自作决定时的估算，标签要等仿真结束才能知道。</p>
+<p>每个模型抽取约八成训练地图，分别拟合 48 棵浅树。7 个模型的预测取均值并扣除标准差，标准差用来衡量分歧。按地图划分训练、验证和测试集。训练时只干预一次，部署时可能改判多次，所以最终要从起飞开始整局测试。</p>
+<p>在 9 架机覆盖达到 85% 后，v1.9 提出接力时，模型才有机会换成另一笔或放弃这轮接力。独立测试共 180 次机会，10 次改判，8 次没改变搜完时间。两局分别快了 22 秒和 2 秒。底栏打开历史地图上的版本对照，页脚报告独立测试。</p>
+<cite>实验 14，exp14_learning 的 train.json、fit.json、test.json。特征见 dynamic_v20.py 的 features 和 describe，分支生成见 run_v20_data.py。</cite></aside>
+</section>
+
+<section class="lesson" data-demo="index.html?demo=learn#timing" data-link="学习调度对照">
+<div class="k">v2.1　 /　 搜索与返航的双目标预测</div>
+<h2>早搜完 22 秒，全员落地却晚了 12 秒</h2>
+<p class="lead">在矩形图 53000 上，v2.0 改了一次接力，最后搜完的飞机从 2 号换成了 6 号。v2.1 把各机到基地的距离也算了进来。</p>
+<div class="content cfLayout cfReturn">
+<div class="cfExample">
+<h3>从接力时刻（第 1,312 秒）算起</h3>
+<p class="cfLegend"><span>剩余搜索时间</span><span>搜完至全员落地</span></p>
+<figure class="cfTimeline" aria-label="两条时间线均从第 1312 秒开始，长度按实际秒数绘制">
+<div class="cfFlight"><div>v1.9　交接 161 格<span>第 1,778 秒落地</span></div><div><span style="flex:236">236 秒</span><span style="flex:230">230 秒</span></div></div>
+<div class="cfFlight"><div>v2.0　交接 113 格<span>第 1,790 秒落地</span></div><div><span style="flex:214">214 秒</span><span style="flex:264">264 秒</span></div></div>
+<figcaption>搜索少用 <b>22 秒</b>，搜完到全员落地多用 <strong>34 秒</strong>。</figcaption>
+</figure>
+<p class="cfInsight">最后搜完的飞机和最后落地的飞机可能不同。模型需要估算每一架机还要多久才能回到基地。</p>
+</div>
+<div class="cfInputs">
+<div class="cfHeading"><h3>新增 20 项返航特征，共 63 项</h3><button class="cfMore" data-inspect="home">查看明细 ↗</button></div>
+<p class="cfCount">10 项原方案指标 + 10 项差值（备选 − 原案）</p>
+<ol class="labSteps">
+<li><h3>估计每架机的剩余时间</h3><p>剩余工时 + 预计出口到最近基地的直线距离 ÷ 巡航速度。已返航的飞机从当前位置算。</p></li>
+<li><h3>比较两种方案下的全队表现</h3><p>分别算出最晚到家时间、最后两架的时间差、全队返航耗时总和等，再逐项相减。</p></li>
+<li><h3>分别预测搜完和返航能省几秒</h3><p>预计全员落地不推迟、搜完最多晚 2 秒，且两项合计省时，才考虑改判。</p></li>
+</ol>
+</div>
+</div>
+<p class="limit cfLimit"><strong>局限</strong>　直线估时忽略了转弯和后续改派。模型能调整收尾接力，却无法决定开局时每架机负责哪片区域。</p>
+<footer>实验 15 另测 128 组，v2.1 在 400 次机会中改判 97 次。比同场 v1.9 早搜完 26 组、持平 71 组、晚搜完 31 组，平均晚 0.10 秒。</footer>
+<aside><p>左图来自上一版的独立测试。第 1,312 秒，同样让 0 号机帮助 1 号机，v1.9 交出 161 格，v2.0 交出 113 格。随后两边继续自行分工。全图搜完从第 1,548 秒提前到第 1,526 秒，全员落地从第 1,778 秒推迟到第 1,790 秒。图里的橙色段只量从全图搜完到全员落地的间隔，部分飞机可能已经提前返航。</p>
+<p>v2.1 用上页同一批 840 条训练样本重建决策现场。先分别估算原案和备选中每架机的剩余工时、出区位置和回程时间。举个算例，还要搜 40 秒，预计出口离最近基地 800 米，巡航每秒 10 米，预计还要 40 + 80 = 120 秒落地。已经返航的飞机只计算剩余回程。</p>
+<p>点“查看明细”看训练地图 51000 的真实输入。10 项指标里，有最晚到家的飞机要飞多久，也有最后搜完的飞机要飞多久。另有一项记录预计最晚到家的飞机是否参与本次接力。每项都保留原值及备选相对原案的差值，所以增加 20 列。模型看不到之后实际遇到的目标或真实落地时刻。</p>
+<p>搜完和全员落地各训练 7 个梯度提升树模型。这版在验证集上选出的规则按两项预计收益之和排序，分歧折扣为零。时间门槛作用在预测值上。返航收益的验证平均绝对误差为 12.03 秒，始终预测零收益的误差为 11.64 秒，几秒的预测优势容易判断错。</p>
+<p>在另外 32 张新图、每图四种条件下，模型改了 97 次决定，分布在 78 局。相比同场 v1.9，平均晚搜完约 0.10 秒，晚落地 0.25 秒。两次独立测试的地图不同。接下来，把决定分工的时间提前到第一架飞机起飞之前。</p>
+<cite>左图取实验 14 的 53000 静态烟雾、停机核实组。右侧特征来自 dynamic_v21.py 的 home_profile，筛选见 home_model.py。结果见实验 15 的 fit.json 和 test.json。</cite></aside>
 </section>
 
 <section data-short data-demo="global.html" data-link="全图开局回放">
